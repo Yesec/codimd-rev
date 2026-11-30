@@ -1,6 +1,8 @@
 CodiMD Rev
 ===
 
+English | [简体中文](README.zh-CN.md)
+
 This is a fork of [CodiMD 2.6.0](https://github.com/hackmdio/codimd) with local
 (LAN/offline) deployment in mind. Changes are summarised in
 [IMPROVEMENTS.md](IMPROVEMENTS.md) and [DEPENDENCY-UPGRADE.md](DEPENDENCY-UPGRADE.md).
