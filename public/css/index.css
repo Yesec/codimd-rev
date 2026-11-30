@@ -1,0 +1,1531 @@
+/* ==========================================================================
+   CodiMD editor shell
+   --------------------------------------------------------------------------
+   Stylesheet order on the editor page is:
+     index-styles.css  (bootstrap tokens, github-extract, markdown.css, ...)
+     index.css         (this file)
+     extra.css
+     site.css
+   so declarations here win over the bundled libraries at equal specificity,
+   but a CodeMirror theme selector such as `.cm-s-monokai.CodeMirror` still
+   wins over the plain `.CodeMirror` rules below. Themes are therefore never
+   overwritten - they are only used as the baseline for the default theme.
+
+   Theme tokens live on :root and are re-declared on body.night, so toggling
+   one class re-themes the whole shell. Every var() reference carries a
+   literal fallback, so a browser without custom property support keeps the
+   light palette instead of dropping the declaration.
+   ========================================================================== */
+
+:root {
+    /* surfaces */
+    --cmd-bg: #ffffff;
+    --cmd-surface: #fbfbfb;
+    --cmd-surface-raised: #ffffff;
+    --cmd-surface-sunken: #f5f6f8;
+
+    /* lines */
+    --cmd-border: #e6e6e6;
+    --cmd-border-strong: #d3d7dc;
+
+    /* text */
+    --cmd-text: #1f2328;
+    --cmd-text-muted: #5f6368;
+    --cmd-text-faint: #8b9197;
+
+    /* accent */
+    --cmd-accent: #337ab7;
+    --cmd-accent-strong: #286090;
+    --cmd-accent-soft: rgba(51, 122, 183, 0.09);
+    --cmd-on-accent: #ffffff;
+    --cmd-focus-ring: rgba(51, 122, 183, 0.3);
+
+    /* neutral interaction states */
+    --cmd-hover: rgba(0, 0, 0, 0.04);
+    --cmd-active: rgba(0, 0, 0, 0.07);
+
+    /* elevation */
+    --cmd-shadow-sm: 0 1px 2px rgba(27, 31, 36, 0.07);
+    --cmd-shadow-md: 0 6px 20px rgba(27, 31, 36, 0.13);
+
+    /* geometry / motion */
+    --cmd-radius: 4px;
+    --cmd-radius-lg: 6px;
+    --cmd-transition: 150ms ease;
+}
+
+body.night {
+    --cmd-bg: #333333;
+    --cmd-surface: #2d2f31;
+    --cmd-surface-raised: #2a2c2e;
+    --cmd-surface-sunken: #26282a;
+
+    --cmd-border: #43464a;
+    --cmd-border-strong: #56595e;
+
+    --cmd-text: #e8eaed;
+    --cmd-text-muted: #b4b8bd;
+    --cmd-text-faint: #8f959b;
+
+    --cmd-accent: #57a6e0;
+    --cmd-accent-strong: #85c4ed;
+    --cmd-accent-soft: rgba(87, 166, 224, 0.16);
+    --cmd-on-accent: #0e1e2b;
+    --cmd-focus-ring: rgba(87, 166, 224, 0.4);
+
+    --cmd-hover: rgba(255, 255, 255, 0.06);
+    --cmd-active: rgba(255, 255, 255, 0.1);
+
+    --cmd-shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.45);
+    --cmd-shadow-md: 0 8px 24px rgba(0, 0, 0, 0.5);
+}
+
+/* --------------------------------------------------------------------------
+   Base
+   -------------------------------------------------------------------------- */
+
+html,
+body {
+    height: 100%;
+}
+
+body {
+    margin: 0;
+    padding: 0;
+    max-width: inherit;
+    min-width: 200px;
+    padding-top: 51px;
+    background-color: #ffffff;
+    background-color: var(--cmd-bg, #ffffff);
+    color: #1f2328;
+    color: var(--cmd-text, #1f2328);
+    font-size: 14px;
+    line-height: 1.5;
+}
+
+body.night {
+    background: #333333 !important;
+}
+
+.night a,
+.night .open-files-container li.selected a {
+    color: #5eb7e0;
+}
+
+::selection {
+    background: rgba(51, 122, 183, 0.22);
+}
+
+body.night ::selection {
+    background: rgba(87, 166, 224, 0.3);
+}
+
+:focus {
+    outline: none;
+}
+
+/* Thin scrollbars everywhere, darker while hovered. Chrome/Edge/Safari use
+   the -webkit- pseudo elements, Firefox uses the standard properties. */
+::-webkit-scrollbar {
+    width: 10px;
+    height: 10px;
+}
+
+::-webkit-scrollbar-track {
+    background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+    background-color: rgba(0, 0, 0, 0.18);
+    border: 2px solid transparent;
+    border-radius: 6px;
+    background-clip: content-box;
+}
+
+::-webkit-scrollbar-thumb:hover {
+    background-color: rgba(0, 0, 0, 0.34);
+}
+
+::-webkit-scrollbar-corner {
+    background: transparent;
+}
+
+body.night ::-webkit-scrollbar-thumb {
+    background-color: rgba(255, 255, 255, 0.18);
+}
+
+body.night ::-webkit-scrollbar-thumb:hover {
+    background-color: rgba(255, 255, 255, 0.34);
+}
+
+/* --------------------------------------------------------------------------
+   Navbar
+   -------------------------------------------------------------------------- */
+
+.navbar-default {
+    background-color: #fbfbfb;
+    background-color: var(--cmd-surface, #fbfbfb);
+    border: 0;
+    border-bottom: 1px solid #e6e6e6;
+    border-bottom-color: var(--cmd-border, #e6e6e6);
+    box-shadow: 0 1px 2px rgba(27, 31, 36, 0.07);
+    box-shadow: var(--cmd-shadow-sm, 0 1px 2px rgba(27, 31, 36, 0.07));
+    min-height: 50px;
+}
+
+.navbar-default .navbar-brand {
+    color: #1f2328;
+    color: var(--cmd-text, #1f2328);
+    font-weight: 700;
+    letter-spacing: 0.01em;
+    line-height: 20px;
+    transition: color var(--cmd-transition, 150ms ease);
+}
+
+.navbar-default .navbar-brand:hover,
+.navbar-default .navbar-brand:focus {
+    color: #337ab7;
+    color: var(--cmd-accent, #337ab7);
+}
+
+.navbar-default .navbar-nav > li > a {
+    color: #5f6368;
+    color: var(--cmd-text-muted, #5f6368);
+    line-height: 20px;
+    border-radius: 4px;
+    border-radius: var(--cmd-radius, 4px);
+    margin-top: 5px;
+    margin-bottom: 5px;
+    padding: 5px 10px;
+    transition: background-color var(--cmd-transition, 150ms ease),
+        color var(--cmd-transition, 150ms ease);
+}
+
+.navbar-default .navbar-nav > li > a:hover,
+.navbar-default .navbar-nav > li > a:focus {
+    color: #1f2328;
+    color: var(--cmd-text, #1f2328);
+    background-color: rgba(0, 0, 0, 0.04);
+    background-color: var(--cmd-hover, rgba(0, 0, 0, 0.04));
+}
+
+.navbar-default .navbar-nav > .active > a,
+.navbar-default .navbar-nav > .active > a:hover,
+.navbar-default .navbar-nav > .active > a:focus {
+    color: #337ab7;
+    color: var(--cmd-accent, #337ab7);
+    background-color: rgba(51, 122, 183, 0.09);
+    background-color: var(--cmd-accent-soft, rgba(51, 122, 183, 0.09));
+    box-shadow: none;
+}
+
+.navbar-default .navbar-nav > .open > a,
+.navbar-default .navbar-nav > .open > a:hover,
+.navbar-default .navbar-nav > .open > a:focus {
+    color: #1f2328;
+    color: var(--cmd-text, #1f2328);
+    background-color: rgba(0, 0, 0, 0.07);
+    background-color: var(--cmd-active, rgba(0, 0, 0, 0.07));
+    box-shadow: none;
+}
+
+.navbar-default .navbar-nav > li > a > .fa-caret-down {
+    opacity: 0.6;
+    margin-left: 2px;
+}
+
+.navbar-default .btn-link {
+    color: #5f6368;
+    color: var(--cmd-text-muted, #5f6368);
+}
+
+.navbar-default .btn-link:hover,
+.navbar-default .btn-link:focus {
+    color: #1f2328;
+    color: var(--cmd-text, #1f2328);
+    text-decoration: none;
+    background-color: rgba(0, 0, 0, 0.04);
+    background-color: var(--cmd-hover, rgba(0, 0, 0, 0.04));
+}
+
+.navbar-brand {
+    font-weight: bold;
+}
+
+.navbar-nav > li > a {
+    cursor: pointer;
+}
+
+.navbar-right {
+    margin-right: 0;
+}
+
+/* Segmented control used by the edit/both/view switcher and the night toggle */
+.navbar .btn-group {
+    margin-right: 8px;
+    vertical-align: top;
+}
+
+.navbar .btn-group > .btn {
+    background-color: transparent;
+    background-image: none;
+    border: 1px solid transparent;
+    border-radius: 4px;
+    border-radius: var(--cmd-radius, 4px);
+    color: #5f6368;
+    color: var(--cmd-text-muted, #5f6368);
+    box-shadow: none;
+    line-height: 20px;
+    margin: 0 1px;
+    padding: 5px 10px;
+    text-shadow: none;
+    transition: background-color var(--cmd-transition, 150ms ease),
+        color var(--cmd-transition, 150ms ease),
+        border-color var(--cmd-transition, 150ms ease);
+}
+
+.navbar .btn-group > .btn:hover,
+.navbar .btn-group > .btn:focus {
+    background-color: rgba(0, 0, 0, 0.05);
+    background-color: var(--cmd-hover, rgba(0, 0, 0, 0.05));
+    border-color: #e6e6e6;
+    border-color: var(--cmd-border, #e6e6e6);
+    color: #1f2328;
+    color: var(--cmd-text, #1f2328);
+}
+
+.navbar .btn-group > .btn.active,
+.navbar .btn-group > .btn:active {
+    background-color: rgba(51, 122, 183, 0.12);
+    background-color: var(--cmd-accent-soft, rgba(51, 122, 183, 0.12));
+    border-color: rgba(51, 122, 183, 0.35);
+    color: #337ab7;
+    color: var(--cmd-accent, #337ab7);
+    box-shadow: none;
+}
+
+.navbar .btn-group > .btn input[type="radio"] {
+    position: absolute;
+    clip: rect(0, 0, 0, 0);
+    pointer-events: none;
+}
+
+/* Icon-only buttons in the navbar (help, upload image) */
+.navbar .btn-link.btn-file,
+.navbar .cmd-icon-btn {
+    border-radius: 4px;
+    border-radius: var(--cmd-radius, 4px);
+    line-height: 20px;
+    padding: 5px 8px;
+    transition: background-color var(--cmd-transition, 150ms ease),
+        color var(--cmd-transition, 150ms ease);
+}
+
+/* Divider between the view switcher and the night toggle */
+.cmd-night-group {
+    border-left: 1px solid #e6e6e6;
+    border-left-color: var(--cmd-border, #e6e6e6);
+    margin-left: 2px;
+    padding-left: 8px;
+}
+
+/* The navbar has no rounded corners, so the collapse shadow is noise. */
+.cmd-navbar .navbar-collapse {
+    border-top: 0;
+    box-shadow: none;
+}
+
+/* Inline spacer kept in the markup for the small-screen layout */
+.cmd-navbar-spacer {
+    margin-top: 17px;
+    color: #8b9197;
+    color: var(--cmd-text-faint, #8b9197);
+}
+
+.navbar-form.cmd-navbar-tools,
+.navbar-nav.cmd-navbar-tools {
+    padding: 0;
+}
+
+.navbar-nav.cmd-navbar-actions {
+    padding: 0;
+}
+
+/* Status pills: connected / online / offline */
+.navbar .label {
+    border-radius: 3px;
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.04em;
+    padding: 3px 7px;
+    text-shadow: none;
+    vertical-align: 1px;
+}
+
+.nav-mobile {
+    position: inherit;
+    margin-top: 8px;
+    margin-bottom: 8px;
+}
+
+.nav-mobile .dropdown-menu {
+    left: 40%;
+    right: 6px;
+    top: 42px;
+}
+
+.nav-status {
+    float: right !important;
+    padding: 7px 8px;
+}
+
+.ui-status {
+    cursor: auto !important;
+    min-width: 120px;
+    background-color: transparent !important;
+}
+
+.ui-status span {
+    cursor: pointer;
+}
+
+.ui-status * {
+    font-size: 13px !important;
+}
+
+.nav-status .ui-status * {
+    font-size: 12px;
+}
+
+.ui-short-status {
+    cursor: pointer;
+    min-width: 40px;
+}
+
+.ui-short-status:hover {
+    text-decoration: none;
+}
+
+.ui-user-name {
+    margin-top: 2px;
+}
+
+.ui-user-status {
+    margin-top: 5px;
+}
+
+.ui-user-status-online {
+    color: rgb(92, 184, 92);
+}
+
+.ui-user-status-idle {
+    color: rgb(240, 173, 78);
+}
+
+.ui-user-status-offline {
+    color: rgb(119, 119, 119);
+}
+
+.list > li > a {
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+#short-online-user-list .list .name {
+    max-width: 65%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    float: left;
+}
+
+#online-user-list .list .name {
+    max-width: 110px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    float: left;
+}
+
+/* Thin scrollbars inside the open user list */
+#short-online-user-list .dropdown-menu,
+#online-user-list .dropdown-menu,
+.nav-mobile .dropdown-menu.list {
+    scrollbar-width: thin;
+}
+
+/* --------------------------------------------------------------------------
+   Dropdown menus (shared by navbar, status bar, permission menu)
+   -------------------------------------------------------------------------- */
+
+.dropdown-menu {
+    background-color: #ffffff;
+    background-color: var(--cmd-surface-raised, #ffffff);
+    border: 1px solid #e6e6e6;
+    border-color: var(--cmd-border, #e6e6e6);
+    border-radius: 6px;
+    border-radius: var(--cmd-radius-lg, 6px);
+    box-shadow: 0 6px 20px rgba(27, 31, 36, 0.13);
+    box-shadow: var(--cmd-shadow-md, 0 6px 20px rgba(27, 31, 36, 0.13));
+    color: #1f2328;
+    color: var(--cmd-text, #1f2328);
+    margin-top: 6px;
+    min-width: 180px;
+    padding: 5px 0;
+}
+
+.dropdown-menu > li > a {
+    color: #1f2328;
+    color: var(--cmd-text, #1f2328);
+    cursor: pointer;
+    max-width: calc(100vw - 30px);
+    overflow: hidden;
+    padding: 7px 16px;
+    text-overflow: ellipsis;
+    transition: background-color var(--cmd-transition, 150ms ease),
+        color var(--cmd-transition, 150ms ease);
+}
+
+.dropdown-menu > li > a:hover,
+.dropdown-menu > li > a:focus {
+    background-color: rgba(51, 122, 183, 0.09);
+    background-color: var(--cmd-accent-soft, rgba(51, 122, 183, 0.09));
+    color: #286090;
+    color: var(--cmd-accent-strong, #286090);
+}
+
+.dropdown-menu > .active > a,
+.dropdown-menu > .active > a:hover,
+.dropdown-menu > .active > a:focus {
+    background-color: #337ab7;
+    background-color: var(--cmd-accent, #337ab7);
+    color: #ffffff;
+    color: var(--cmd-on-accent, #ffffff);
+}
+
+.dropdown-menu > .disabled > a,
+.dropdown-menu > .disabled > a:hover {
+    color: #8b9197;
+    color: var(--cmd-text-faint, #8b9197);
+}
+
+.dropdown-menu > li > a > .fa,
+.dropdown-menu > li > a > .fa-fw {
+    color: #8b9197;
+    color: var(--cmd-text-faint, #8b9197);
+    transition: color var(--cmd-transition, 150ms ease);
+}
+
+.dropdown-menu > li > a:hover > .fa,
+.dropdown-menu > li > a:focus > .fa {
+    color: inherit;
+}
+
+.dropdown-header {
+    color: #8b9197;
+    color: var(--cmd-text-faint, #8b9197);
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.07em;
+    padding: 8px 16px 4px;
+    text-transform: uppercase;
+}
+
+.dropdown-menu .divider {
+    background-color: #e6e6e6;
+    background-color: var(--cmd-border, #e6e6e6);
+    margin: 5px 0;
+}
+
+.dropdown-menu.list {
+    max-height: 80vh;
+    overflow: auto;
+}
+
+.dropdown-menu.list.small {
+    max-height: 40vh;
+    overflow: auto;
+}
+
+.dropdown-menu.list::-webkit-scrollbar {
+    display: none;
+}
+
+.dropdown-menu .emoji {
+    margin-bottom: 0 !important;
+}
+
+.dropdown-menu.CodeMirror-other-cursor {
+    max-height: 50vh;
+    width: auto !important;
+    overflow: auto;
+    margin-bottom: 30px;
+    transition: none;
+}
+
+/* --------------------------------------------------------------------------
+   Night overrides for the menu layer
+   -------------------------------------------------------------------------- */
+
+.night .navbar-default .navbar-nav > li > a:focus,
+.night .navbar-default .navbar-nav > li > a:hover,
+.night .navbar-default .navbar-brand:focus,
+.night .navbar-default .navbar-brand:hover {
+    color: #ffffff;
+}
+
+.night .navbar-default .navbar-nav > .open > a,
+.night .navbar-default .navbar-nav > .open > a:focus,
+.night .navbar-default .navbar-nav > .open > a:hover {
+    background: rgba(255, 255, 255, 0.1);
+    color: #ffffff;
+}
+
+.night .navbar-default .btn-link {
+    color: #bbb;
+}
+
+.night .navbar .btn-group > .btn:hover,
+.night .navbar .btn-group > .btn:focus {
+    border-color: #56595e;
+    color: #ffffff;
+}
+
+.night .dropdown-menu > li > a {
+    color: #e8eaed;
+}
+
+.night .dropdown-menu > li > a:focus,
+.night .dropdown-menu > li > a:hover {
+    background-color: rgba(87, 166, 224, 0.16);
+    color: #85c4ed;
+}
+
+.night .dropdown-menu > .active > a,
+.night .dropdown-menu > .active > a:focus,
+.night .dropdown-menu > .active > a:hover {
+    background-color: #57a6e0;
+    color: #0e1e2b;
+}
+
+/* --------------------------------------------------------------------------
+   Editor toolbar (CodeMirror top panel, injected from toolbar.html)
+   -------------------------------------------------------------------------- */
+
+.toolbar {
+    background-color: #fbfbfb;
+    background-color: var(--cmd-surface, #fbfbfb);
+    border: 0;
+    border-bottom: 1px solid #e6e6e6;
+    border-bottom-color: var(--cmd-border, #e6e6e6);
+    padding: 3px 4px;
+}
+
+.toolbar > .btn-toolbar {
+    white-space: nowrap;
+    overflow-y: auto;
+    scrollbar-width: none;
+    -webkit-overflow-scrolling: touch;
+}
+
+.toolbar > .btn-toolbar::-webkit-scrollbar {
+    display: none;
+}
+
+.toolbar > .btn-toolbar > .btn-group {
+    float: none;
+}
+
+.toolbar > .btn-toolbar > .btn-group > span {
+    display: inline-block;
+    float: left;
+    color: #5f6368;
+    color: var(--cmd-text-muted, #5f6368);
+    font-size: 12px;
+    line-height: 24px;
+    padding: 4px 6px;
+}
+
+.toolbar > .btn-toolbar > .btn-group > span.separator {
+    color: #d3d7dc;
+    color: var(--cmd-border-strong, #d3d7dc);
+    padding: 4px 2px;
+}
+
+.toolbar > .btn-toolbar > .btn-group > .btn {
+    background-color: transparent;
+    background-image: none;
+    border: 1px solid transparent;
+    border-radius: 4px;
+    border-radius: var(--cmd-radius, 4px);
+    box-shadow: none;
+    color: #5f6368;
+    color: var(--cmd-text-muted, #5f6368);
+    font-size: 1em;
+    line-height: 24px;
+    margin: 0 1px;
+    padding: 4px 7px;
+    transition: background-color var(--cmd-transition, 150ms ease),
+        color var(--cmd-transition, 150ms ease);
+}
+
+.toolbar > .btn-toolbar > .btn-group > .btn:hover,
+.toolbar > .btn-toolbar > .btn-group > .btn:focus {
+    background-color: rgba(0, 0, 0, 0.05);
+    background-color: var(--cmd-hover, rgba(0, 0, 0, 0.05));
+    border-color: #e6e6e6;
+    border-color: var(--cmd-border, #e6e6e6);
+    color: #1f2328;
+    color: var(--cmd-text, #1f2328);
+    text-decoration: none;
+}
+
+.toolbar > .btn-toolbar > .btn-group > .btn:active,
+.toolbar > .btn-toolbar > .btn-group > .btn.active {
+    background-color: rgba(51, 122, 183, 0.12);
+    background-color: var(--cmd-accent-soft, rgba(51, 122, 183, 0.12));
+    border-color: rgba(51, 122, 183, 0.35);
+    color: #337ab7;
+    color: var(--cmd-accent, #337ab7);
+    box-shadow: none;
+}
+
+/* --------------------------------------------------------------------------
+   Editor / preview split
+   -------------------------------------------------------------------------- */
+
+.ui-content {
+    height: 100%;
+    margin-left: 0;
+    margin-right: 0;
+}
+
+.ui-edit-area {
+    height: 100%;
+    padding-left: 0 !important;
+    padding-right: 0 !important;
+    background-color: #ffffff;
+    background-color: var(--cmd-bg, #ffffff);
+}
+
+.ui-edit-area .ui-resizable-handle.ui-resizable-e {
+    background-color: #f5f6f8;
+    background-color: var(--cmd-surface-sunken, #f5f6f8);
+    box-shadow: inset -1px 0 0 #e6e6e6, 1px 0 8px rgba(27, 31, 36, 0.06);
+    cursor: col-resize;
+    right: -9px;
+    transition: background-color var(--cmd-transition, 150ms ease);
+    width: 9px;
+}
+
+.ui-edit-area .ui-resizable-handle.ui-resizable-e:hover {
+    background-color: rgba(51, 122, 183, 0.16);
+}
+
+.ui-edit-area .ui-sync-toggle {
+    background-color: #ffffff;
+    background-color: var(--cmd-surface-raised, #ffffff);
+    border: 1px solid #e6e6e6;
+    border-color: var(--cmd-border, #e6e6e6);
+    border-radius: 50%;
+    box-shadow: 0 2px 8px rgba(27, 31, 36, 0.14);
+    color: #5f6368;
+    color: var(--cmd-text-muted, #5f6368);
+    height: 42px;
+    left: 50%;
+    padding: 2px 1px 0 0;
+    position: absolute;
+    top: 50%;
+    transform: translate(-50%, -50%);
+    transition: box-shadow var(--cmd-transition, 150ms ease),
+        color var(--cmd-transition, 150ms ease);
+    width: 42px;
+}
+
+.ui-edit-area .ui-sync-toggle:hover {
+    box-shadow: 0 4px 14px rgba(27, 31, 36, 0.2);
+    color: #337ab7;
+    color: var(--cmd-accent, #337ab7);
+}
+
+.ui-edit-area .ui-sync-toggle:active {
+    box-shadow: inset 0 3px 5px rgba(0, 0, 0, 0.125);
+}
+
+.ui-view-area {
+    -webkit-overflow-scrolling: touch;
+    background-color: #ffffff;
+    background-color: var(--cmd-bg, #ffffff);
+}
+
+@media (min-width: 768px) {
+    .ui-view-area {
+        padding-left: 15px;
+        padding-right: 15px;
+    }
+}
+
+.ui-scrollable {
+    height: 100%;
+    overflow-x: hidden;
+    overflow-y: auto;
+    scrollbar-width: thin;
+}
+
+/* --------------------------------------------------------------------------
+   Dark mode for the split panes
+   -------------------------------------------------------------------------- */
+
+.night .ui-content {
+    background-color: #333333;
+    background-color: var(--cmd-bg, #333333);
+}
+
+.night .ui-edit-area,
+.night .ui-view-area {
+    background-color: #333333;
+    background-color: var(--cmd-bg, #333333);
+    color: #e8eaed;
+    color: var(--cmd-text, #e8eaed);
+}
+
+.night .ui-edit-area .ui-resizable-handle.ui-resizable-e {
+    background: #3c3c3c;
+    box-shadow: inset -1px 0 0 #4a4a4a, 1px 0 8px rgba(0, 0, 0, 0.3);
+}
+
+.night .ui-edit-area .ui-resizable-handle.ui-resizable-e:hover {
+    background: rgba(87, 166, 224, 0.28);
+}
+
+.night .ui-edit-area .ui-sync-toggle {
+    background-color: #2a2c2e;
+    border-color: #43464a;
+    box-shadow: 0 2px 10px rgba(0, 0, 0, 0.5);
+    color: #b4b8bd;
+}
+
+.night .ui-edit-area .ui-sync-toggle:hover {
+    color: #85c4ed;
+}
+
+/* --------------------------------------------------------------------------
+   CodeMirror
+   The plain `.CodeMirror` selectors below only affect the default theme.
+   A user-selected theme adds `.cm-s-<name>` on the same element and its
+   selectors are more specific, so themes keep their own colours.
+   -------------------------------------------------------------------------- */
+
+.CodeMirror {
+    background-color: #ffffff;
+    background-color: var(--cmd-bg, #ffffff);
+    color: #24292f;
+    color: var(--cmd-text, #24292f);
+    font-family: "Source Code Pro", Consolas, monaco, monospace;
+    font-size: 17px;
+    height: auto !important;
+    letter-spacing: 0.01em;
+    line-height: 1.6;
+    overflow-y: hidden !important;
+    -webkit-overflow-scrolling: touch;
+}
+
+/* support japanese font */
+.CodeMirror[lang^="ja"] {
+    font-family: "Source Code Pro", Consolas, monaco, Meiryo, "ＭＳ ゴシック", "MS Gothic", monospace;
+}
+
+/* support zh-tw font */
+.CodeMirror[lang="zh-tw"] {
+    font-family: "Source Code Pro", Consolas, monaco, "Microsoft JhengHei", "微軟正黑", monospace;
+}
+
+/* support zh-cn font */
+.CodeMirror[lang="zh-cn"] {
+    font-family: "Source Code Pro", Consolas, monaco, "Microsoft YaHei", "微软雅黑", monospace;
+}
+
+.CodeMirror-placeholder {
+    color: #8b9197 !important;
+    color: var(--cmd-text-faint, #8b9197) !important;
+}
+
+.CodeMirror-scroll {
+    overflow-x: hidden !important;
+    overflow-y: auto !important;
+}
+
+.CodeMirror-gutters {
+    background-color: #fbfbfb;
+    background-color: var(--cmd-surface, #fbfbfb);
+    border-right: 1px solid #e6e6e6;
+    border-right-color: var(--cmd-border, #e6e6e6);
+}
+
+.CodeMirror-linenumber {
+    color: #8b9197;
+    color: var(--cmd-text-faint, #8b9197);
+    min-width: 1.5em;
+    text-align: right;
+    font-size: 13px;
+}
+
+.CodeMirror-gutter-elt {
+    text-align: center;
+}
+
+.CodeMirror-gutter.authorship-gutters {
+    width: 8px;
+}
+
+.CodeMirror-lines {
+    padding: 8px 0;
+}
+
+.CodeMirror pre.CodeMirror-line,
+.CodeMirror pre.CodeMirror-line-like {
+    padding: 0 8px;
+}
+
+.CodeMirror-selected {
+    background: rgba(51, 122, 183, 0.18);
+}
+
+.CodeMirror-focused .CodeMirror-selected {
+    background: rgba(51, 122, 183, 0.24);
+}
+
+.CodeMirror-activeline-background {
+    background: rgba(51, 122, 183, 0.04);
+}
+
+.CodeMirror-matchingtag {
+    background: rgba(255, 255, 255, 0.1);
+    line-height: 1em;
+}
+
+.CodeMirror-matchingbracket {
+    color: inherit !important;
+    border-bottom: 1px solid rgba(51, 122, 183, 0.7);
+}
+
+.CodeMirror-foldmarker {
+    color: #78b2f2;
+    text-shadow: none;
+    font-family: Arial;
+    font-size: 1em;
+    line-height: 0.3;
+    cursor: pointer;
+    margin: 2px;
+    padding-bottom: 2px;
+}
+
+.CodeMirror-foldgutter {
+    cursor: default;
+    line-height: 100%;
+}
+
+.CodeMirror-foldgutter-open,
+.CodeMirror-foldgutter-folded {
+    line-height: 1em;
+    cursor: pointer;
+}
+
+.CodeMirror-foldgutter-open {
+    padding-top: 1px;
+}
+
+.CodeMirror-foldgutter-folded {
+    padding-top: 2px;
+}
+
+.CodeMirror-foldgutter-open:after {
+    content: "⌵";
+    font-size: 1em;
+}
+
+.CodeMirror-foldgutter-folded:after {
+    content: "+";
+    font-size: 1em;
+    font-weight: 700;
+}
+
+.CodeMirror-foldmarker,
+.CodeMirror-foldgutter-folded:after {
+    color: #78b2f2 !important;
+}
+
+.CodeMirror-sizer {
+    margin-bottom: 0px !important;
+}
+
+.CodeMirror-scrollbar-filler {
+    background: inherit;
+}
+
+.CodeMirror-insert-match {
+    background: lawngreen;
+    border: 1px solid limegreen;
+    -moz-box-sizing: border-box;
+    box-sizing: border-box;
+    opacity: 0.5;
+}
+
+.CodeMirror-delete-match {
+    background: indianred;
+    border: 1px solid darkred;
+    -moz-box-sizing: border-box;
+    box-sizing: border-box;
+    opacity: 0.5;
+}
+
+/* --------------------------------------------------------------------------
+   Dark mode for the default CodeMirror theme
+   Scoped to .cm-s-default so a theme picked from the status bar is untouched.
+   -------------------------------------------------------------------------- */
+
+body.night .CodeMirror.cm-s-default {
+    background-color: #2b2d2f;
+    color: #d7dadd;
+}
+
+body.night .CodeMirror.cm-s-default .CodeMirror-gutters {
+    background-color: #2b2d2f;
+    border-right: 1px solid #3d4043;
+}
+
+body.night .CodeMirror.cm-s-default .CodeMirror-linenumber {
+    color: #71777d;
+}
+
+body.night .CodeMirror.cm-s-default .CodeMirror-cursor {
+    border-left-color: #e8eaed;
+}
+
+body.night .CodeMirror.cm-s-default .CodeMirror-selected {
+    background: rgba(120, 170, 220, 0.2);
+}
+
+body.night .CodeMirror.cm-s-default .CodeMirror-focused .CodeMirror-selected {
+    background: rgba(120, 170, 220, 0.28);
+}
+
+body.night .CodeMirror.cm-s-default .CodeMirror-activeline-background {
+    background: rgba(255, 255, 255, 0.035);
+}
+
+body.night .CodeMirror.cm-s-default .cm-header,
+body.night .CodeMirror.cm-s-default .cm-strong {
+    color: #7cc4f5;
+}
+
+body.night .CodeMirror.cm-s-default .cm-em {
+    color: #c9d6e2;
+}
+
+body.night .CodeMirror.cm-s-default .cm-quote {
+    color: #8fc08f;
+}
+
+body.night .CodeMirror.cm-s-default .cm-comment {
+    color: #7d848b;
+}
+
+body.night .CodeMirror.cm-s-default .cm-keyword,
+body.night .CodeMirror.cm-s-default .cm-builtin {
+    color: #c792ea;
+}
+
+body.night .CodeMirror.cm-s-default .cm-atom,
+body.night .CodeMirror.cm-s-default .cm-number {
+    color: #f2a65a;
+}
+
+body.night .CodeMirror.cm-s-default .cm-def,
+body.night .CodeMirror.cm-s-default .cm-variable-2 {
+    color: #82aaff;
+}
+
+body.night .CodeMirror.cm-s-default .cm-variable-3,
+body.night .CodeMirror.cm-s-default .cm-type {
+    color: #89ddff;
+}
+
+body.night .CodeMirror.cm-s-default .cm-property,
+body.night .CodeMirror.cm-s-default .cm-attribute {
+    color: #ffcb6b;
+}
+
+body.night .CodeMirror.cm-s-default .cm-operator,
+body.night .CodeMirror.cm-s-default .cm-punctuation {
+    color: #c6cad0;
+}
+
+body.night .CodeMirror.cm-s-default .cm-string,
+body.night .CodeMirror.cm-s-default .cm-string-2 {
+    color: #a3d47a;
+}
+
+body.night .CodeMirror.cm-s-default .cm-tag {
+    color: #f07178;
+}
+
+body.night .CodeMirror.cm-s-default .cm-meta,
+body.night .CodeMirror.cm-s-default .cm-hr {
+    color: #9aa1a8;
+}
+
+body.night .CodeMirror.cm-s-default .cm-link,
+body.night .CodeMirror.cm-s-default .cm-url {
+    color: #7cc4f5;
+}
+
+body.night .CodeMirror.cm-s-default .cm-qualifier,
+body.night .CodeMirror.cm-s-default .cm-formatting {
+    color: #7d848b;
+}
+
+body.night .CodeMirror.cm-s-default .cm-bracket {
+    color: #c6cad0;
+}
+
+body.night .CodeMirror.cm-s-default .cm-error {
+    color: #ff6b6b;
+}
+
+body.night .CodeMirror.cm-s-default .CodeMirror-placeholder {
+    color: #71777d !important;
+}
+
+body.night .CodeMirror-scrollbar-filler {
+    background: transparent;
+}
+
+/* --------------------------------------------------------------------------
+   Inline editor widgets
+   -------------------------------------------------------------------------- */
+
+div[contenteditable]:empty:not(:focus):before {
+    content: attr(data-ph);
+    color: #8b9197;
+    color: var(--cmd-text-faint, #8b9197);
+}
+
+.cm-trailing-space-a:before,
+.cm-trailing-space-b:before,
+.cm-trailing-space-new-line:before {
+    font-weight: bold;
+    color: hsl(30, 100%, 50%); /* a dark orange */
+    position: absolute;
+}
+
+.cm-trailing-space-a:before,
+.cm-trailing-space-b:before {
+    content: '·';
+}
+
+.cm-trailing-space-new-line:before {
+    content: '↵';
+}
+
+.cm-matchhighlight {
+    border-bottom: 1px solid #337ab7;
+    border-bottom-color: var(--cmd-accent, #337ab7);
+}
+
+.cursortag {
+    background: black;
+    background: rgba(0, 0, 0, 0.85);
+    border-radius: 0.25em;
+    cursor: pointer;
+    font-family: inherit;
+    font-size: 12px;
+    max-width: 150px;
+    overflow: hidden;
+    padding: 2px 7px 2px 8px;
+    position: absolute;
+    text-overflow: ellipsis;
+    transition: left 0.1s ease-in-out, top 0.1s ease-in-out;
+    white-space: nowrap;
+}
+
+.snippet-import-or {
+    text-align: center;
+    width: 100%;
+}
+
+.info-label {
+    width: 36%;
+    text-align: right;
+    position: relative;
+    display: inline-block;
+    margin-right: 6px;
+}
+
+.popover {
+    width: 100%;
+    font-family: inherit !important;
+    line-height: 25px;
+}
+
+.text-ellipsis {
+    text-overflow: ellipsis;
+    overflow: hidden;
+    white-space: nowrap;
+}
+
+.btn-file {
+    position: relative;
+    overflow: hidden;
+}
+
+.btn-file input[type=file] {
+    position: absolute;
+    top: 0;
+    right: 0;
+    min-width: 100%;
+    min-height: 100%;
+    font-size: 100px;
+    text-align: right;
+    filter: alpha(opacity=0);
+    opacity: 0;
+    outline: none;
+    background: white;
+    cursor: inherit;
+    display: block;
+}
+
+/* --------------------------------------------------------------------------
+   Status bar (CodeMirror bottom panel, injected from statusbar.html)
+   -------------------------------------------------------------------------- */
+
+.status-bar {
+    background: #fbfbfb;
+    background: var(--cmd-surface, #fbfbfb);
+    border-top: 1px solid #e6e6e6;
+    border-top-color: var(--cmd-border, #e6e6e6);
+    box-sizing: border-box;
+    color: #5f6368;
+    color: var(--cmd-text-muted, #5f6368);
+    display: block;
+    font-size: 11px;
+    height: 27px;
+    line-height: 26px;
+    padding: 0 4px;
+    position: relative;
+}
+
+.status-bar .status-info {
+    color: #5f6368;
+    color: var(--cmd-text-muted, #5f6368);
+    left: 10px;
+    position: absolute;
+    white-space: nowrap;
+    max-width: 65%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.status-bar .status-info div {
+    display: inline;
+}
+
+.status-bar .status-file {
+    color: #8b9197;
+    color: var(--cmd-text-faint, #8b9197);
+}
+
+.status-bar .status-indicators {
+    background: transparent;
+    color: #5f6368;
+    color: var(--cmd-text-muted, #5f6368);
+    position: absolute;
+    right: 0;
+    text-align: right;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+}
+
+.status-bar .status-indicators > div {
+    float: right;
+    padding: 0 10px;
+    border-left: 1px solid #e6e6e6;
+    border-left-color: var(--cmd-border, #e6e6e6);
+    transition: background-color var(--cmd-transition, 150ms ease),
+        color var(--cmd-transition, 150ms ease);
+}
+
+.status-bar .status-indicators > div:hover {
+    background-color: rgba(0, 0, 0, 0.04);
+    background-color: var(--cmd-hover, rgba(0, 0, 0, 0.04));
+    color: #1f2328;
+    color: var(--cmd-text, #1f2328);
+}
+
+.status-bar .status-indicators .status-keymap > a,
+.status-bar .status-indicators .status-theme > a,
+.status-bar .status-indicators .status-spellcheck > a,
+.status-bar .status-indicators .status-linter > a,
+.status-bar .status-indicators .status-preferences > a {
+    color: inherit;
+    text-decoration: none;
+}
+
+.status-bar .status-indicators .status-theme,
+.status-bar .status-indicators .status-spellcheck,
+.status-bar .status-indicators .status-linter,
+.status-bar .status-indicators .status-preferences {
+    padding: 0 4.3px;
+}
+
+.status-bar .status-indicators .status-preferences .dropdown-menu > li > a {
+    cursor: default;
+}
+
+.status-bar .status-indicators .status-preferences .dropdown-menu label {
+    font: inherit;
+    margin-bottom: 0;
+    cursor: pointer;
+}
+
+.status-bar .status-indicators .status-preferences .dropdown-menu label > input[type="checkbox"] {
+    vertical-align: middle;
+    margin: -3px 0 0;
+}
+
+.ui-theme-toggle,
+.ui-linter-toggle,
+.ui-spellcheck-toggle {
+    opacity: 0.55;
+    cursor: pointer;
+    transition: opacity var(--cmd-transition, 150ms ease);
+}
+
+.ui-theme-toggle.active,
+.ui-linter-toggle.active,
+.ui-spellcheck-toggle.active {
+    opacity: 1;
+    color: #337ab7;
+    color: var(--cmd-accent, #337ab7);
+}
+
+.ui-theme-toggle:hover,
+.ui-linter-toggle:hover,
+.ui-spellcheck-toggle:hover {
+    opacity: 0.9;
+}
+
+.status-bar .indent-type,
+.status-bar .indent-width-label {
+    cursor: pointer;
+}
+
+.status-bar .indent-width-input {
+    background-color: #f5f6f8;
+    background-color: var(--cmd-surface-sunken, #f5f6f8);
+    border: 1px solid #d3d7dc;
+    border-color: var(--cmd-border-strong, #d3d7dc);
+    border-radius: 3px;
+    box-shadow: none;
+    color: #1f2328;
+    color: var(--cmd-text, #1f2328);
+    font-size: 11px;
+    font-weight: 500;
+    height: 19px;
+    left: 0;
+    line-height: 1;
+    margin: 0;
+    padding: 0 0 2px;
+    position: relative;
+    text-align: center;
+    top: -1px;
+    transition: border-color 120ms linear, box-shadow 120ms linear;
+    vertical-align: middle;
+    width: 19px;
+}
+
+.status-bar .indent-width-input:focus {
+    border-color: #337ab7;
+    border-color: var(--cmd-accent, #337ab7);
+    box-shadow: 0 0 0 2px rgba(51, 122, 183, 0.3);
+    box-shadow: 0 0 0 2px var(--cmd-focus-ring, rgba(51, 122, 183, 0.3));
+}
+
+.status-bar .indent-width-input::-webkit-inner-spin-button,
+.status-bar .indent-width-input::-webkit-outer-spin-button {
+    -webkit-appearance: none;
+    margin: 0;
+}
+
+.status-bar .status-indent > * {
+    display: inline-block;
+}
+
+.status-bar .status-indent > *.hidden {
+    display: none;
+}
+
+.status-bar .status-overwrite:hover,
+.status-bar .indent-type:hover,
+.status-bar .indent-width-label:hover {
+    color: #337ab7;
+    color: var(--cmd-accent, #337ab7);
+    text-decoration: none;
+}
+
+.status-bar .dropdown-menu {
+    background-color: #ffffff;
+    background-color: var(--cmd-surface-raised, #ffffff);
+    border: 1px solid #e6e6e6;
+    border-color: var(--cmd-border, #e6e6e6);
+    color: #1f2328;
+    color: var(--cmd-text, #1f2328);
+    margin-bottom: 4px;
+}
+
+.status-bar .dropdown-menu .divider {
+    background-color: #e6e6e6;
+    background-color: var(--cmd-border, #e6e6e6);
+}
+
+.status-bar .dropdown-menu > li > a {
+    color: #5f6368;
+    color: var(--cmd-text-muted, #5f6368);
+}
+
+.status-bar .dropdown-menu > li > a:focus,
+.status-bar .dropdown-menu > li > a:hover {
+    background-color: rgba(51, 122, 183, 0.09);
+    background-color: var(--cmd-accent-soft, rgba(51, 122, 183, 0.09));
+    color: #286090;
+    color: var(--cmd-accent-strong, #286090);
+}
+
+.night .status-bar .dropdown-menu > li > a:focus,
+.night .status-bar .dropdown-menu > li > a:hover {
+    background-color: rgba(87, 166, 224, 0.16);
+    color: #85c4ed;
+}
+
+/* --------------------------------------------------------------------------
+   Modals / panels / generic Bootstrap chrome (both themes)
+   -------------------------------------------------------------------------- */
+
+.modal-content {
+    background-color: #ffffff;
+    background-color: var(--cmd-surface-raised, #ffffff);
+    border: 1px solid #e6e6e6;
+    border-color: var(--cmd-border, #e6e6e6);
+    border-radius: 8px;
+    box-shadow: 0 16px 48px rgba(27, 31, 36, 0.2);
+    color: #1f2328;
+    color: var(--cmd-text, #1f2328);
+}
+
+.modal-header {
+    border-bottom: 1px solid #e6e6e6;
+    border-bottom-color: var(--cmd-border, #e6e6e6);
+    padding: 16px 20px;
+}
+
+.modal-footer {
+    border-top: 1px solid #e6e6e6;
+    border-top-color: var(--cmd-border, #e6e6e6);
+    padding: 14px 20px;
+}
+
+.modal-body {
+    padding: 20px;
+}
+
+.modal-title {
+    font-weight: 600;
+}
+
+.modal-backdrop.in {
+    opacity: 0.5;
+}
+
+.night .modal-content,
+.night .panel,
+.night .panel-heading {
+    color: #e8eaed;
+    background-color: #2a2c2e;
+}
+
+.night .modal-content {
+    border-color: #43464a;
+}
+
+.night .modal-header,
+.night .modal-footer {
+    border-color: #43464a;
+}
+
+.night .close {
+    color: #e8eaed;
+    opacity: 0.65;
+    text-shadow: none;
+}
+
+.night .close:hover,
+.night .close:focus {
+    color: #ffffff;
+    opacity: 1;
+}
+
+.night .navbar .btn-default,
+.night .close {
+    background-color: transparent;
+    border-color: transparent;
+    color: #e8eaed;
+}
+
+.night .btn.btn-default.active {
+    background: #202020;
+}
+
+.night .btn.focus,
+.night .btn:focus,
+.night .btn:hover {
+    color: #ffffff;
+    background-color: #2d2f31;
+}
+
+.panel {
+    background-color: #ffffff;
+    background-color: var(--cmd-surface-raised, #ffffff);
+    border-color: #e6e6e6;
+    border-color: var(--cmd-border, #e6e6e6);
+    border-radius: 6px;
+    border-radius: var(--cmd-radius-lg, 6px);
+    box-shadow: 0 1px 2px rgba(27, 31, 36, 0.07);
+    box-shadow: var(--cmd-shadow-sm, 0 1px 2px rgba(27, 31, 36, 0.07));
+}
+
+.fixfixed .navbar-fixed-top {
+    position: absolute !important;
+}
+
+/* --------------------------------------------------------------------------
+   Print
+   -------------------------------------------------------------------------- */
+
+@media print {
+    body {
+        padding-top: 0 !important;
+    }
+    .CodeMirror {
+        height: auto !important;
+    }
+    .toolbar,
+    .status-bar,
+    .ui-edit-area .ui-resizable-handle,
+    .ui-edit-area .ui-sync-toggle {
+        display: none !important;
+    }
+    .ui-edit-area,
+    .ui-view-area,
+    .ui-content {
+        background: transparent !important;
+        color: #000 !important;
+    }
+}

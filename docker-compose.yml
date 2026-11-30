@@ -1,0 +1,59 @@
+services:
+  database:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: codimd
+      POSTGRES_USER: codimd
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-codimd}
+    volumes:
+      - database-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U codimd -d codimd"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+    # the database does not need to be reachable from outside the compose network
+
+  codimd:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    image: codimd-rev:local
+    restart: unless-stopped
+    depends_on:
+      database:
+        condition: service_healthy
+    ports:
+      - "${CMD_PORT:-3000}:3000"
+    environment:
+      # canonical address, used for OAuth/SAML callbacks and e-mails.
+      # Pages, assets and redirects follow the host/port the browser uses, so
+      # the instance also works through a LAN IP or another port.
+      CMD_DOMAIN: ${CMD_DOMAIN:-localhost:3000}
+      CMD_URL_ADDPORT: "false"
+      CMD_PROTOCOL_USESSL: ${CMD_PROTOCOL_USESSL:-false}
+      CMD_SESSION_SECRET: ${CMD_SESSION_SECRET:-please-change-this-session-secret}
+      CMD_DB_URL: postgres://codimd:${POSTGRES_PASSWORD:-codimd}@database:5432/codimd
+      CMD_AUTO_MIGRATE: "true"
+      CMD_ALLOW_ANONYMOUS: ${CMD_ALLOW_ANONYMOUS:-false}
+      CMD_ALLOW_ANONYMOUS_EDITS: ${CMD_ALLOW_ANONYMOUS_EDITS:-true}
+      CMD_ALLOW_FREEURL: ${CMD_ALLOW_FREEURL:-true}
+      # new notes owned by a signed-in user are visible/editable to signed-in
+      # users only; anonymous visitors get 403
+      CMD_DEFAULT_PERMISSION: ${CMD_DEFAULT_PERMISSION:-limited}
+      CMD_IMAGE_UPLOAD_TYPE: filesystem
+      # serve the assets bundled in the image instead of the public CDN
+      CMD_USECDN: "false"
+      # accounts provisioned from users/users.yml (missing file is ignored)
+      CMD_USERS_FILE: ${CMD_USERS_FILE:-/codimd/users/users.yml}
+      # chromium inside the image is used to render PDF exports
+      CMD_PDF_EXPORT_CHROME_PATH: /usr/bin/chromium
+      CMD_LOGLEVEL: ${CMD_LOGLEVEL:-info}
+    volumes:
+      - uploads:/codimd/public/uploads
+      - ./users:/codimd/users:ro
+
+volumes:
+  database-data:
+  uploads:

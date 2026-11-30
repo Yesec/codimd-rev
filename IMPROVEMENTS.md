@@ -1,0 +1,220 @@
+# 改进说明
+
+本次改动集中在四块：依赖安全、界面视觉、目录侧栏与快捷键、PDF 导出与容器化。下面是实际做了什么、怎么验证的、还剩哪些限制。
+
+## 1. 依赖升级与供应链安全
+
+范围：`package.json` / `package-lock.json` / `lib/**` / `app.js` / `webpack.common.js` / `.nvmrc`，详细逐包记录见 [DEPENDENCY-UPGRADE.md](DEPENDENCY-UPGRADE.md)。
+
+- 直接依赖升级 33 个，替换 11 个不再维护的包：`request`→`axios`、`scrypt-kdf`→`node:crypto`、`shortid`→`nanoid`、`read-chunk`+`image-type`→文件头嗅探、`azure-storage`→`@azure/storage-blob`、`@aws-sdk/client-s3-node`→`@aws-sdk/client-s3`、`passport-saml`→`@node-saml/passport-saml`、`uuid`→`crypto.randomUUID`、`markdown-pdf`→Chrome 打印。
+- 客户端依赖：`markdown-it` 10→14、`socket.io-client` 2.2→2.5、`highlight.js` 9→11（调用改成 v11 的 `hljs.highlight(code, { language })`，主题换成 `styles/github.css`）、`js-yaml` 3→4（`safeLoad` 改成 `load`）。
+- lockfile 里 `npmmirror` 出现 0 次，`resolved` 全部指向 `registry.npmjs.org`，避免镜像源的供应链接管风险。
+- `engines` 提到 Node `>=22`，`.nvmrc` 改 `v22`，CI（`.github/workflows/build.yml`）同步到 22。`@azure/storage-blob@12.34` 与 `cheerio@1.2` 都要求 Node 20/22 以上。
+
+生产依赖 `npm audit`（`--omit=dev`）：
+
+| | 基线 | 现在 |
+| --- | --- | --- |
+| critical | 14 | **2** |
+| high | 43 | **13** |
+| total | 88 | **35** |
+
+剩下的 2 个 critical 与主要 high 都是"要清只能做破坏性迁移"的：`sequelize` 5.x（升级到 6.37.8 等于 ORM 大版本迁移）、`xmldom`（唯一来源是已停更的 `passport-twitter`）、`@hackmd/meta-marked`（依赖 `marked@0.8` 与 `js-yaml@3.14`，替换要重写服务端 meta 解析）、`@hackmd/pandoc.js` / `extract-zip` / `phantomjs` 链路（Pandoc 导出仍在用）。建议后续按"是否能删掉该功能"逐条决定。
+
+## 2. 前端界面
+
+- 重写 `public/css/index.css`，抽出一套 `--cmd-*` 颜色与间距变量，统一导航栏、工具栏、状态栏、弹窗与 CodeMirror 的明暗主题；夜间模式不再靠逐条打补丁。
+- `public/css/markdown.css` 追加排版规则（标题层级、段落间距、引用、表格、代码块、图片）。
+- 重新设计首页 `public/views/index/body.ejs` 与 `public/css/cover.css`，发布页 `public/views/pretty.ejs` 加了 `cmd-pretty-page` 容器。
+- 没有改动 `ui-*` 这类 JS 依赖的类名契约。
+
+## 3. 目录侧栏（TOC）
+
+原来预览区左侧的目录是 Bootstrap affix，窄屏才出现、宽屏反而落到下拉里。现在改成常驻侧栏：
+
+- 新增 `public/css/toc.css` 与 `public/views/codimd/body.ejs` 中的 `<aside id="ui-toc-panel">`，位置固定在预览列左侧，预览内容用 `--ui-toc-current-width` 预留空间，不会压住正文。
+- 行为：宽度足够（预览列 ≥ 564px）且笔记有标题时显示侧栏，否则回退到原来的右下角下拉；编辑模式与幻灯模式隐藏；折叠后变成 44px 竖条，状态存 `localStorage`；底部有"回到顶部"。
+- 高亮：自己实现滚动监听（`updateTocActive`），当前标题用 `a.toc-current`，祖先用 `a.toc-trail`。**没有复用 Bootstrap scrollspy 的 `.active`**，因为页面上其它 scrollspy 会往同一批 `<li>` 上加 `.active`，两套状态会互相覆盖。
+- 点击目录项在 both 模式滚动预览面板、在 view 模式滚动页面，并同步 `location.hash`；中文/数字开头的标题 id 用 `document.getElementById` 解析，避免选择器报错。
+- 长目录会自动把当前项滚进侧栏可视区域（`keepTocEntryVisible`）。
+
+验证：1440px both/view/夜览、1024px 回退、折叠与刷新后持久化、点击跳转、滚动高亮、发布页（`/s/:id`）不受影响，均有真实浏览器截图与 DOM 断言。
+
+## 4. 编辑器快捷键
+
+在 `public/js/lib/editor/index.js` 的 `defaultExtraKeys` 里新增：
+
+| 快捷键 | 作用 |
+| --- | --- |
+| `Ctrl+Alt+1` … `Ctrl+Alt+6` | 把选中行（或当前行）设为对应级别标题 |
+| `Ctrl+Alt+0` | 去掉标题，变回正文 |
+| `Ctrl+1` … `Ctrl+6`、`Ctrl+0` | 同上，供不会拦截这两个组合键的环境使用 |
+| `Cmd+Alt+1..6`、`Cmd+Alt+0` | macOS |
+
+实现细节（`public/js/lib/editor/utils.js` 的 `setHeadingLevel`）：
+
+- 多行选区逐行处理，保留缩进；
+- 已经在目标级别时再按一次 = 取消标题（切换语义）；
+- 4 空格或 Tab 缩进的代码行不动；
+- 工具栏 H 按钮的 tooltip 补了 `Ctrl+Alt+1-6` 提示。
+
+`Ctrl+1`…`Ctrl+8` 在 Chrome/Firefox 里被浏览器用来切标签页，页面通常收不到这两个键，所以真正可靠的是 `Ctrl+Alt+数字`；两个都绑上，收到哪个用哪个。
+
+## 5. PDF 导出
+
+原实现用 `markdown-pdf@9` → `phantomjs-prebuilt`，在当前 Node 上浏览器二进制为 `null`，一次导出请求会把整个进程打挂（`TypeError: The "file" argument must be of type string. Received null`，随后 `Process will exit now`）。
+
+现在（`lib/note/pdfExport.js`）：
+
+- `markdown-it` 渲染 markdown（服务端已有该依赖）+ `highlight.js` 代码高亮，套一份打印样式（A4 页边距、中文字体栈、表格/引用/代码块规则）；
+- 用本机 Chrome/Chromium 的 `--headless --print-to-pdf` 生成 PDF，**没有新增 npm 依赖**，也避免了 puppeteer 那一大串传递依赖；
+- 浏览器查找顺序：`pdfExportChromePath` / `CMD_PDF_EXPORT_CHROME_PATH` → `PUPPETEER_EXECUTABLE_PATH` → 各平台常见安装路径；
+- 60 秒超时、临时 HTML 与浏览器 profile 清理、失败返回 500 并写日志，**不再让进程退出**；
+- `CMD_ALLOW_PDF_EXPORT=false` 可以整体关闭。
+
+实测：`/笔记/pdf` 返回 `application/pdf`，6 页长文 1 秒左右生成，中文、代码高亮、表格正常；把浏览器路径指向一个非可执行文件时返回 500，服务继续存活。
+
+## 6. Docker Compose
+
+新增根目录 `Dockerfile`、`docker-compose.yml`、`.env.example`，以及 `deployments/docker-entrypoint.docker.sh`。
+
+- 两阶段：`node:22-bookworm-slim` 里 `npm ci` + `npm run build`，运行阶段只保留生产依赖；
+- 运行镜像装 `chromium` 与 `fonts-noto-cjk`，`CMD_PDF_EXPORT_CHROME_PATH=/usr/bin/chromium`，PDF 导出开箱可用；
+- compose 起 `postgres:16-alpine` + `codimd`，数据库用 healthcheck 等待，上传目录挂命名卷，启动时自动跑 `sequelize db:migrate`；
+- 端口、域名、会话密钥、匿名访问等都能用 `.env` 覆盖（见 `.env.example`）。
+
+用法：
+
+```bash
+cp .env.example .env    # 改 CMD_SESSION_SECRET / CMD_DOMAIN / POSTGRES_PASSWORD
+docker compose up -d --build
+# http://localhost:3000
+```
+
+## 7. 验证清单
+
+在本机（Windows + Node 24 + MySQL 3307 + Chrome）实际跑过：
+
+- `npx standard` → 0；`npx mocha ... --recursive` → 129 passing；
+- `npm run build`（webpack 4 prod）→ 0 error；`docker compose build` → 成功；
+- 浏览器（无头 Chrome + CDP）断言：侧栏几何位置/宽度/内边距、43 条目录、滚动高亮、点击跳转、折叠持久化、夜间配色、1024px 回退、模式切换、发布页；
+- 快捷键：`Ctrl+Alt+1/2/3` 设置标题、再次按下取消、多行选区批量设置、缩进代码行不受影响；
+- PDF：`/笔记/pdf` 200 + 6 页 + 中文与高亮正常；错误路径 500 且进程存活。
+
+Docker Compose 真实验证过（本机 Docker 29.9.3）：
+
+- `docker compose build` 成功，镜像约 1.9GB（含 Chromium 与 Noto CJK 字体）；
+- `docker compose up -d` 后 Postgres 与 CodiMD 都 healthy，启动日志里的 20 多条 migration 全部执行；
+- 匿名访问 `/new` 创建笔记、`?both` 打开编辑器、TOC 侧栏出现并高亮、静态资源走镜像内 `build/index-pack.*.js`（`CMD_USECDN=false`）；
+- 容器内 `pdfExport` 生成中文 PDF，`pdftotext` 能抽出中文，代码高亮与表格正常。
+
+没有验证的部分：真实反向代理/HTTPS 部署、Kubernetes、Safari、以及非 Debian 基础镜像下的 Chromium 路径。
+
+## 8. 已知限制
+
+- `sequelize` 5 与 `xmldom` 仍是 audit 的 critical，见第 1 节；
+- 服务端 PDF 只渲染 Markdown 文本，`mermaid`/`plantuml`/`mathjax` 这类客户端脚本生成的图不会出现在 PDF 里（旧实现同样不会）；
+- 侧栏宽度阈值 564px 是按 240px 侧栏 + 最小正文宽度定的，窗口更窄时自动回退到下拉；
+- `Ctrl+数字` 在主流浏览器会被标签页切换占用，属于浏览器保留键。
+
+## 9. 访问地址不再绑死（CSP / HSTS / 端口）
+
+原来页面里的资源地址、跳转地址都来自 `CMD_DOMAIN`：用 `192.168.x.x`、别的端口或反向代理域名访问时，脚本和样式仍指向配置里的地址，被 CSP 的 `'self'`（以及 `upgrade-insecure-requests`）拦掉，表现为白屏、样式丢失或 `about:blank#blocked`。
+
+现在改成按请求本身生成：
+
+- 新增 `lib/serverURL.js`：协议取自 `X-Forwarded-Proto` / `req.secure`（`CMD_PROTOCOL_USESSL=true` 时强制 https），主机取 `Host` / `X-Forwarded-Host`，再加 `urlPath`。
+- `app.js` 里加中间件 `res.locals.serverURL = getServerURL(req)`，模板里的 `<%= serverURL %>` 全部跟着当前访问地址走。
+- 所有 `res.redirect(config.serverURL + ...)` 改成 `getServerURL(req)`（发布、跳转、`/new`、错误页、尾斜杠 301、上传后的图片地址）；OAuth/SAML 的 `redirect_uri` 仍用 `config.serverURL`，因为要和白名单里的登记值一致。
+- 前端 `public/js/lib/config/index.js` 的 `serverurl` 改成 `window.location.origin` + `urlPath`。顺带修掉了「`CMD_DOMAIN` 带端口 + `CMD_URL_ADDPORT`」时拼出 `host:3000:3000` 的问题（`replaceState` 报 SecurityError 也是它引起的）。
+- 依赖升级引入的两个回归：
+  - helmet 4+ 的 `contentSecurityPolicy` 默认 `useDefaults: true`，会把 `upgrade-insecure-requests` 重新加回来。现在显式 `useDefaults: false`，CSP 只保留 `lib/csp.js` 计算出的指令；`CMD_USECDN=false` 时资源全同源，`'self'` 直接放行。
+  - HSTS 原来无条件发送（默认 `max-age` 一年 + `preload`），用主机名走 http 访问一次就会被浏览器永久升级到 https。现在只在 `CMD_USESSL` 或 `CMD_PROTOCOL_USESSL` 打开时发送，http 下写一条提示日志。
+
+验证：`CMD_DOMAIN` 故意设成 `example.com:9999`，分别用 `http://127.0.0.1:3010` 和 `http://192.168.1.184:3010` 打开同一篇笔记，资源 URL 各自指向当前主机，编辑器与 43 条目录正常，无 CSP 拦截、无 SSL 升级报错；`/new` 的 302 也落在当前主机。
+
+## 10. 本次反馈的四个问题的处理
+
+1. **双栏切预览时目录还在中间**：`changeMode` 之后补一次 `requestAnimationFrame(checkTocStyle)`，并给预览列加 `ResizeObserver`，列宽变化就重新贴边；实测 both→view 后目录 `left` 从 732 变成 12。
+2. **导出 PDF 跳到 `about:blank#blocked`**：PDF 下载改成点击后用 `$.ajax` 取 `blob`，成功走 `file-saver`，失败弹提示框，不再让浏览器直接导航；页面 URL 保持不变，文件正常落盘。
+3. **历史页点笔记不跳转**：历史列表只有可见项会被填 `href`，其余停在 `#`。现在补了兜底：点击时从条目的 `.id` 取值跳转，列表解析后也统一回填 `href`；另外给 pin/删除按钮补 `stopPropagation`，避免点图标误跳。
+4. **跳转后高亮提示**：点目录项（侧栏或下拉）时，预览里的标题会闪一次淡蓝背景（`toc-flash`），编辑区对应标题行同时闪一下（CodeMirror `toc-flash-line`），1.5 秒后自动清除；夜间模式用单独的动画色。
+
+## 11. 带锚点打开长文档时目录面板空白
+
+复现：打开 `/features#Definition-Lists`，页面自动滚到中间的章节，左侧目录整体空白。
+
+原因：目录面板是 `position: fixed`，但 `updateTocLayout()` 用 `getBoundingClientRect().top` 计算 `top`。双栏模式下预览列自身高度固定、内部滚动，`rect.top` 稳定；纯预览模式下整页滚动，`rect.top` 变成负数，面板被推到视口外（实测 `top: -24123px`），同时 `height` 被算成两万多像素，正好把整个目录顶出屏幕。
+
+修法：改用列的布局位置 `ui.area.view.offset()`（文档坐标，不随滚动变化）作为锚点，`top = offset.top + gap`，高度按视口剩余空间计算，目录内容区在面板内部滚动。验证 `#Definition-Lists`：面板 `top: 88px / height: 888px`，内部滚动到当前条目，65 条目录正常显示；滚动页面到 6000px 时 `top` 仍为 88；双栏模式与短文档不受影响。
+
+## 12. 依赖安全收尾（2026-11-30）
+
+`npm audit --omit=dev`（公共 npm registry）从 **2 critical / 10 high / 31 total** 降到 **0 critical / 7 high / 24 total**：
+
+- `sequelize` 5.22.5 → 6.37.8，`sequelize-cli` 5.5.1 → 6.6.2，`connect-session-sequelize` 6 → 7.1.7。模型代码只用了 `sequelize.define` / `Op` / 事务，没有 `replacements`，升级后 129 个测试全过，并用临时 Postgres 跑了迁移、建笔记、读取、PDF 全流程。
+- `xmldom` 通过 override 换成维护中的 `@xmldom/xmldom@0.8.15`（来源是 `passport-twitter → xtraverse`）。
+- `@hackmd/meta-marked` 直接移除：它只用来切 YAML front matter + 渲染 HTML，而调用点只需要 `meta` 和 `markdown`。改成 `lib/models/note.js` 里用 `js-yaml` 自己解析，少一条 `marked@0.8.2` 的依赖链。
+- `decode-uri-component` 试过升到 0.5.1，但它只发 ESM，`source-map-resolve` 用 CJS require 会直接让 webpack 构建失败，所以退回 0.2.2，留作已知项。
+
+剩余的 high：`@hackmd/pandoc.js`、`extract-zip`（最新 2.0.1 仍被标记，无修复版本）、`glob`/`minimatch`（都来自 `archiver` 的可选路径）、`minio`、`query-string`/`decode-uri-component`（上游需要 ESM 迁移）。这些都不在核心读写路径上，Pandoc 导入、对象存储、旧版 query-string 相关功能才会用到。
+
+## 13. 本轮其他修复
+
+- 编辑器默认主题从 `one-dark` 改成浅色 `default`，切换夜间模式时同步切换；用户自己在状态栏选过主题则尊重用户选择。
+- 相对时间跟随界面语言：`moment.locale(document.documentElement.lang)`，中文下显示“2 天前”。
+- 编辑器状态栏的 `Spaces:` / `Tab Size:` / `Length` 在中文界面下显示中文。
+- 标题快捷键只保留 `Ctrl+Alt+0~6` / `Cmd+Alt+0~6`；浏览器保留 `Ctrl+1~8` 切换标签页，原来的 `Ctrl+1~6` 绑定收不到事件，已删除。
+- 目录面板：滚动时贴住视口顶部（不再留 76px 空白）、支持拖拽/方向键调宽并记住宽度、超过 12 条时显示筛选框、当前项带 `aria-current`、新增焦点样式和 `prefers-reduced-motion` 处理。
+- PDF 导出：支持行内/块级公式（MathJax）、Mermaid 图（本地脚本渲染）、页脚页码（Chrome `Page.printToPDF` 的 footer 模板）；代码块里的 `$` 不会被误判为公式。
+- 新增 `e2e/smoke.js`（`npm run test:e2e`）：对运行中的实例检查建笔记、编辑器、目录点击、PDF 端点，不引入新依赖。
+- 数据卷密码不一致时，entrypoint 会输出明确提示（保留原密码或 `docker compose down -v` 重建），不再无限重启。
+
+## 14. 离线优先与新增功能（2026-11-30 第三轮）
+
+### 资源离线化
+
+- `useCDN` 默认值改为 `false`，页面默认从本机 `/build`、`/js` 加载；只有显式 `CMD_USECDN=true` 才走公网 CDN。
+- MathJax 和 mermaid 改为按需加载且只从本站加载：普通笔记不再请求这两个大库（MathJax 约 1MB），出现公式或 mermaid 代码块时才加载，加载完成后自动重渲染一次。
+- 代码块和行内代码里的 `$` 不会触发 MathJax（例如 shell 的 `$PATH`）。
+- 新功能没有引入任何外部链接：斜杠命令、模板、回收站、复制锚点全部使用本地文件与本地接口。
+
+### 目录与阅读
+
+- 每个标题右侧增加“复制本节链接”按钮（hover 显示），点击复制 `协议://主机/路径#锚点` 并弹出提示；`Ctrl/Cmd+点击` 行为不变。
+- 目录面板支持键盘：`↑/↓` 在可见条目间移动，`Home/End` 跳到首尾，`Esc` 取消焦点；筛选后只遍历仍可见的条目。
+
+### 写作效率
+
+- 编辑器支持斜杠命令：行首或空格后输入 `/` 打开菜单，再输入关键词过滤，`↑/↓` 选择、`Enter` 插入。包含标题、引用、列表、任务、表格、代码块、公式块、Mermaid、分割线、日期，以及三个本地模板。
+- 新建笔记支持模板：`/new?template=meeting|weekly|api`，模板文件在 `public/templates/`，首页和编辑器导航栏都加了模板下拉入口（新分支保留“新建”直接创建空白笔记）。
+
+### 回收站
+
+- Note 模型启用 Sequelize `paranoid`，删除改为软删除；新增迁移 `20261130090000-note-soft-delete.js` 添加 `deletedAt` 列。
+- 新增 `/trash` 页面：列出当前用户删除的笔记，可“恢复”或“彻底删除”；历史页加了入口。
+- 已登录用户删除笔记后，笔记链接不再可访问；恢复后原链接立即可用。
+- 说明：历史页原本就有关键词搜索、标签过滤、分页和排序，这轮没有重复实现。
+
+### 未做
+
+- PDF 选项面板（按要求跳过）。
+- 窄屏抽屉式目录、图片体积优化仍未做。
+
+## 15. 账号预置（2026-11-30 第四轮）
+
+- 新增 `users/users.yml`：容器启动时在迁移之后、应用启动之前导入账号。
+  `docker-compose.yml` 已把 `./users` 只读挂载到 `/codimd/users`，并设置
+  `CMD_USERS_FILE=/codimd/users/users.yml`；文件不存在时只记一条日志，不影响启动。
+- 支持 `email` + `password`，或 `email` + `passwordHash`（CodiMD 数据库里的十六进制 scrypt 哈希）。
+- 默认只创建缺失账号，已有账号跳过；文件里 `updateExisting: true` 时替换已有账号密码。
+- 解析失败（YAML 语法、邮箱格式、重复邮箱、未知字段、同时给两种密码）会打印明确错误并以非零码退出，避免带着错误配置启动。
+- 新增 8 个解析器单测；实测创建、登录、更新密码、哈希导入、错误密码拒绝均正常。
+- 说明：`/register` 端点存在但页面没有注册入口，公开注册不适合局域网部署，因此没有打开注册 UI，账号由 YAML 预置。
+
+## 16. 默认权限与注册入口（2026-11-30 第五轮）
+
+- 删除登录弹窗里的“注册”按钮；`CMD_ALLOW_EMAIL_REGISTER` 仍可打开该入口，默认关闭。账号由 `users/users.yml` 或 `bin/manage_users` 预置。
+- `defaultPermission` 由 `editable` 改为 `limited`：登录用户新建的笔记默认只有登录用户可查看和编辑，未登录访问会被重定向到首页并提示无权限。
+- 未登录创建的笔记没有所有者，仍为 `freely`，否则任何人都无法再打开它。
+- 验证：登录用户新建的笔记 `permission=limited`；匿名访问 `/note`、`/note/download`、`/note/pdf`、`/note/publish`、`/s/note`、`/note/raw` 全部 302 到首页；另一个登录用户可正常打开；所有者侧权限标签显示“受限”。

@@ -1,0 +1,715 @@
+/*
+ * CodiMD cover page (index / landing / history)
+ *
+ * This bundle is standalone: it ships on the index page only, next to
+ * Bootstrap 3 and site.css, and it never loads index.css. The page is
+ * single-theme dark, so the values below are literal instead of the --cmd-*
+ * tokens that the editor shell uses.
+ */
+
+/*
+ * Globals
+ */
+
+/* Links */
+
+a,
+a:focus,
+a:hover {
+    color: #fff;
+}
+
+/* Custom default button */
+
+.btn-default,
+.btn-default:hover,
+.btn-default:focus {
+    background-color: #fff;
+    border: 1px solid #fff;
+    color: #1f2328;
+    text-shadow: none;
+    /* Prevent inheritence from `body` */
+}
+
+/*
+ * Base structure
+ */
+
+html {
+    height: 100%;
+}
+
+html,
+body {
+    background-color: #23262b;
+}
+
+body {
+    background-image:
+        radial-gradient(1100px 620px at 50% -12%, rgba(51, 122, 183, 0.34), rgba(35, 38, 43, 0) 62%),
+        radial-gradient(760px 420px at 92% 112%, rgba(87, 166, 224, 0.12), rgba(35, 38, 43, 0) 60%);
+    background-repeat: no-repeat;
+    background-attachment: fixed;
+    color: #fff;
+    min-height: 100%;
+    text-align: center;
+    text-shadow: 0 1px 3px rgba(0, 0, 0, 0.5);
+}
+
+/* Extra markup and styles for table-esque vertical and horizontal centering */
+
+.site-wrapper {
+    display: table;
+    height: 100vh;
+    /* For at least Firefox */
+    min-height: 100%;
+    padding: 10px;
+    width: 100%;
+}
+
+.site-wrapper-inner {
+    display: table-cell;
+    vertical-align: middle;
+}
+
+.cover-container {
+    margin-left: auto;
+    margin-right: auto;
+    padding-top: 40px;
+    width: 100%;
+}
+
+/* Padding for spacing */
+
+.inner {
+    padding: 10px;
+}
+
+/*
+ * Header
+ */
+
+.masthead {
+    left: 0;
+    position: absolute;
+    top: 0;
+    width: 100%;
+}
+
+.masthead-brand {
+    font-size: 20px;
+    font-weight: 700;
+    letter-spacing: 0.01em;
+    margin-bottom: 10px;
+    margin-top: 10px;
+    text-align: left;
+}
+
+.masthead-brand > .fa {
+    margin-right: 4px;
+    opacity: 0.8;
+}
+
+.masthead-nav {
+    margin: 0 auto;
+    max-width: 1000px;
+    padding-left: 10px;
+    padding-right: 10px;
+    text-align: left;
+}
+
+.masthead-nav > li {
+    display: inline-block;
+}
+
+.masthead-nav > li + li {
+    margin-left: 20px;
+}
+
+.masthead-nav > li > a {
+    border-bottom: 2px solid transparent;
+    color: #fff;
+    /* IE8 proofing */
+    color: rgba(255, 255, 255, 0.75);
+    font-size: 16px;
+    font-weight: bold;
+    padding-bottom: 4px;
+    padding-left: 0;
+    padding-right: 0;
+    transition: color 150ms ease, border-bottom-color 150ms ease;
+}
+
+.masthead-nav > li > a:hover,
+.masthead-nav > li > a:focus {
+    background-color: transparent;
+    border-bottom-color: #a9a9a9;
+    border-bottom-color: rgba(255, 255, 255, 0.25);
+    color: #fff;
+}
+
+.masthead-nav > .active > a,
+.masthead-nav > .active > a:hover,
+.masthead-nav > .active > a:focus {
+    border-bottom-color: #fff;
+    color: #fff;
+}
+
+@media (min-width: 768px) {
+    .masthead-brand {
+        float: left;
+    }
+    .masthead-nav {
+        float: none;
+    }
+    .inner {
+        padding: 30px 25px;
+    }
+}
+
+/*
+ * Cover
+ */
+
+.cover {
+    padding: 0 20px;
+}
+
+.cover-heading {
+    font-size: 46px;
+    font-weight: 700;
+    letter-spacing: -0.02em;
+    line-height: 1.15;
+    margin-bottom: 0.4em;
+}
+
+.cover-heading > .fa {
+    opacity: 0.85;
+}
+
+.cover p.lead {
+    color: rgba(255, 255, 255, 0.72);
+    font-size: 18px;
+    font-weight: 400;
+    line-height: 1.6;
+    margin: 0 auto 1.8em;
+    max-width: 620px;
+    text-shadow: none;
+}
+
+.cover .btn-lg {
+    font-weight: 600;
+    letter-spacing: 0.01em;
+    padding: 11px 22px;
+}
+
+.cover .alert {
+    border: 0;
+    border-radius: 6px;
+    margin-bottom: 1.4em;
+    text-shadow: none;
+}
+
+.ui-or {
+    color: rgba(255, 255, 255, 0.5);
+    margin: 5px;
+}
+
+/* Feature row under the hero */
+.cmd-feature {
+    padding: 8px 10px 16px;
+}
+
+.cmd-feature > a {
+    background-color: rgba(255, 255, 255, 0.04);
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    border-radius: 10px;
+    display: block;
+    padding: 22px 16px;
+    text-decoration: none;
+    text-shadow: none;
+    transition: background-color 160ms ease, border-color 160ms ease;
+}
+
+.cmd-feature > a:hover,
+.cmd-feature > a:focus {
+    background-color: rgba(255, 255, 255, 0.08);
+    border-color: rgba(255, 255, 255, 0.18);
+    text-decoration: none;
+}
+
+.cmd-feature .fa {
+    color: rgba(255, 255, 255, 0.85);
+    display: block;
+    margin-bottom: 14px;
+}
+
+.cmd-feature h4 {
+    color: rgba(255, 255, 255, 0.92);
+    font-size: 15px;
+    font-weight: 600;
+    margin: 0;
+}
+
+/*
+ * Footer
+ */
+
+.mastfoot {
+    color: #999;
+    /* IE8 proofing */
+    color: rgba(255, 255, 255, 0.45);
+    font-size: 13px;
+}
+
+.mastfoot a {
+    color: rgba(255, 255, 255, 0.62);
+    text-decoration: none;
+    transition: color 150ms ease;
+}
+
+.mastfoot a:hover,
+.mastfoot a:focus {
+    color: #fff;
+    text-decoration: none;
+}
+
+.social-foot {
+    line-height: 30px;
+    margin-top: 10px;
+}
+
+.social-foot > * {
+    display: inline-block !important;
+    line-height: 20px;
+    vertical-align: middle !important;
+}
+
+/*
+ * Affix and center
+ */
+
+@media (min-width: 768px) {
+    /* Pull out the header and footer */
+    .masthead {
+        left: 0;
+        position: absolute;
+        top: 0;
+        width: 100% !important;
+    }
+    .mastfoot {
+        bottom: 0;
+        position: fixed;
+    }
+    /* Start the vertical centering */
+    .site-wrapper-inner {
+        vertical-align: middle;
+    }
+    /* Handle the widths */
+    .masthead,
+    .mastfoot,
+    .cover-container {
+        width: 100%;
+        /* Must be percentage or pixels for horizontal alignment */
+    }
+}
+
+@media (min-width: 992px) {
+    .masthead,
+    .mastfoot,
+    .cover-container {
+        width: 1000px;
+    }
+}
+
+@media (max-width: 767px) {
+    .cover-container {
+        padding-top: 72px;
+    }
+    .cover-heading {
+        font-size: 34px;
+    }
+    .cover p.lead {
+        font-size: 16px;
+    }
+    .masthead-brand {
+        text-align: center;
+    }
+    .masthead-nav {
+        text-align: center;
+    }
+}
+
+.section ul {
+    list-style: none;
+}
+
+/* custom */
+
+html,
+body {
+    overflow-x: hidden;
+}
+
+input {
+    color: black;
+}
+
+.mastfoot {
+    position: relative;
+}
+
+.select2-container-multi .select2-choices .select2-search-field input {
+    font-family: inherit;
+    padding: 5px 12px;
+}
+
+.select2-container {
+    margin: 0 auto !important;
+}
+
+/*
+ * User pages: history list
+ */
+
+.list {
+    display: -webkit-inline-flex;
+    display: -moz-inline-flex;
+    display: -ms-inline-flex;
+    display: -o-inline-flex;
+    display: inline-flex;
+    -webkit-flex-direction: row;
+    -moz-flex-direction: row;
+    -ms-flex-direction: row;
+    flex-direction: row;
+    -webkit-flex-flow: row wrap;
+    -moz-flex-flow: row wrap;
+    -ms-flex-flow: row wrap;
+    flex-flow: row wrap;
+    -webkit-justify-content: flex-start;
+    -moz-justify-content: flex-start;
+    -ms-justify-content: flex-start;
+    justify-content: flex-start;
+    padding-left: 0;
+    width: 100%;
+}
+
+.list {
+    margin: 20px 0;
+}
+
+.list li {
+    padding: 0 10px;
+}
+
+.list li * {
+    word-break: break-word;
+    word-wrap: break-word;
+}
+
+.list li a {
+    text-decoration: none;
+}
+
+.list li p {
+    color: #8b9197;
+}
+
+.list li .item {
+    background: #fff;
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    border-radius: 10px;
+    box-shadow: 0 4px 14px rgba(0, 0, 0, 0.22);
+    color: #1f2328;
+    display: table;
+    margin: 10px 0;
+    min-height: 134px;
+    min-width: 100%;
+    padding: 5px 25px;
+    text-shadow: none;
+    transition: border-color 160ms ease, box-shadow 160ms ease;
+}
+
+.list li .item:hover {
+    border-color: rgba(87, 166, 224, 0.5);
+    box-shadow: 0 8px 22px rgba(0, 0, 0, 0.32);
+}
+
+.list li .item .content {
+    display: table-cell;
+    vertical-align: middle;
+}
+
+.list li .item .content h4,
+.list li .item .content h5 {
+    font-weight: 600;
+    margin-top: 4px;
+}
+
+.list li .item .content .tags {
+    line-height: 25px;
+}
+
+.list li .item .content .tags span {
+    display: inline-block;
+    line-height: 15px;
+}
+
+.form-inline {
+    padding: 0 10px;
+}
+
+.form-control {
+    border-color: rgba(255, 255, 255, 0.14);
+    border-radius: 6px;
+    transition: border-color 150ms ease, box-shadow 150ms ease;
+}
+
+.form-control:focus {
+    border-color: #57a6e0;
+    box-shadow: 0 0 0 3px rgba(87, 166, 224, 0.22);
+}
+
+.sort.asc {
+    text-decoration: overline;
+}
+
+.sort.desc {
+    text-decoration: underline;
+}
+
+.ui-avatar {
+    border-radius: 3px;
+    display: inline-block;
+    line-height: 1;
+    overflow: hidden;
+    vertical-align: middle;
+}
+
+.ui-avatar.circle {
+    border-radius: 50%;
+}
+
+.ui-history-close {
+    font-size: 16px;
+    opacity: 0.4;
+    position: absolute;
+    right: 14px;
+    top: 15px;
+    transition: opacity 150ms ease;
+}
+
+.ui-history-close:hover {
+    opacity: 1;
+}
+
+.ui-history-pin {
+    font-size: 16px;
+    left: 14px;
+    opacity: 0.2;
+    position: absolute;
+    top: 15px;
+    transition: opacity 150ms ease;
+    -webkit-transition: opacity 150ms ease;
+}
+
+.item:hover .ui-history-pin:hover {
+    opacity: 1;
+}
+
+.item .ui-history-pin.active {
+    color: #d43f3a;
+    opacity: 1;
+}
+
+.ui-use-tags {
+    max-width: 344px;
+    min-width: 172px;
+}
+
+.modal-title {
+    color: #1f2328;
+    font-weight: 600;
+    text-align: left;
+}
+
+.modal-body {
+    color: #1f2328;
+}
+
+.modal-content {
+    border: 0;
+    border-radius: 8px;
+    box-shadow: 0 18px 50px rgba(0, 0, 0, 0.4);
+    text-shadow: none;
+}
+
+.modal-footer {
+    border-top-color: #e6e6e6;
+}
+
+.modal-header {
+    border-bottom-color: #e6e6e6;
+}
+
+.btn-file {
+    overflow: hidden;
+    position: relative;
+}
+
+.btn-file input[type=file] {
+    background: white;
+    cursor: inherit;
+    display: block;
+    filter: alpha(opacity=0);
+    font-size: 100px;
+    min-height: 100%;
+    min-width: 100%;
+    opacity: 0;
+    outline: none;
+    position: absolute;
+    right: 0;
+    text-align: right;
+    top: 0;
+}
+
+.btn-link,
+.btn-link:hover,
+.btn-link:focus,
+.btn-link:active {
+    color: white;
+}
+
+.screenshot {
+    border-radius: 10px;
+    box-shadow: 0 18px 44px rgba(0, 0, 0, 0.45);
+    margin: 30px auto;
+    width: 100%;
+}
+
+select {
+    color: black;
+}
+
+/* Footer locale picker */
+.mastfoot select.ui-locale {
+    background-color: transparent;
+    border: 1px solid rgba(255, 255, 255, 0.16);
+    border-radius: 6px;
+    color: rgba(255, 255, 255, 0.8);
+    font-size: 12px;
+    height: auto;
+    padding: 4px 8px;
+    text-shadow: none;
+    transition: border-color 150ms ease, color 150ms ease;
+    width: auto;
+}
+
+.mastfoot select.ui-locale option {
+    color: #1f2328;
+}
+
+.mastfoot select.ui-locale:hover,
+.mastfoot select.ui-locale:focus {
+    border-color: rgba(255, 255, 255, 0.34);
+    color: #fff;
+}
+
+/* Buttons on the dark surface */
+.btn {
+    border-radius: 6px;
+    text-shadow: none;
+    transition: background-color 150ms ease, border-color 150ms ease,
+        box-shadow 150ms ease, color 150ms ease;
+}
+
+.btn:focus {
+    box-shadow: 0 0 0 3px rgba(255, 255, 255, 0.18);
+    outline: none;
+}
+
+.btn-sm {
+    border-radius: 4px;
+}
+
+@media (max-width: 768px) {
+    span.ui-or {
+        display: block;
+    }
+    .ui-use-tags {
+        max-width: 100%;
+    }
+}
+
+/*
+ * Brand-coloured provider buttons
+ * bootstrap-social.css supplies the base colours; these rules only refine the
+ * geometry so every login button has the same footprint.
+ */
+
+.btn-mattermost {
+    background-color: #2179ec;
+    border-color: rgba(0, 0, 0, 0.2);
+    color: #fff;
+}
+
+.btn-gitlab {
+    background-color: #e35431;
+    border-color: rgba(0, 0, 0, 0.2);
+    color: #fff;
+}
+
+.btn-mattermost:hover,
+.btn-mattermost:active {
+    background-color: #105fc6;
+    border-color: rgba(0, 0, 0, 0.2);
+    color: #fff;
+}
+
+.btn-gitlab:hover,
+.btn-gitlab:active {
+    background-color: #c23b1a;
+    border-color: rgba(0, 0, 0, 0.2);
+    color: #fff;
+}
+
+/* add btn-login-method replaced of btn-social, to avoid ad block delete the login button */
+.btn-login-method {
+    overflow: hidden;
+    padding-left: 61px;
+    position: relative;
+    text-align: left;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.btn-login-method.btn-lg :first-child {
+    font-size: 1.8em;
+    line-height: 45px;
+    width: 45px;
+}
+
+.btn-login-method > :first-child {
+    border-right: 1px solid rgba(0, 0, 0, 0.2);
+    bottom: 0;
+    font-size: 1.6em;
+    left: 0;
+    line-height: 34px;
+    position: absolute;
+    text-align: center;
+    top: 0;
+    width: 32px;
+}
+
+a.btn.btn-login-method > i.oauth-icon {
+    display: inline-flex;
+    height: 45px;
+    line-height: inherit;
+    padding: 6px;
+    width: 45px;
+}
+
+a.btn.btn-login-method > i.oauth-icon > img {
+    height: 100%;
+    line-height: inherit;
+    width: 100%;
+}

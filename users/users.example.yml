@@ -1,0 +1,21 @@
+# Copy this file to users/users.yml and edit it. The file is mounted read-only
+# into the container and imported on every start.
+#
+# - Missing accounts are created.
+# - Existing accounts are left alone, unless `updateExisting: true` is set,
+#   in which case their password is replaced on start.
+# - Accounts are never deleted by this file.
+#
+# Use either `password` (plain text) or `passwordHash` (hex scrypt hash that
+# CodiMD already stores), not both.
+
+updateExisting: false
+
+users:
+  - email: alice@example.com
+    password: "change-this-password"
+
+  - email: bob@example.com
+    # get a hash from an existing account:
+    #   SELECT password FROM "Users" WHERE email = 'bob@example.com';
+    passwordHash: "736372797074000e0000001000000001aabbccddeeff00112233445566778899aabbccddeeff00112233445566778899aabbccddeeff00112233445566778899"

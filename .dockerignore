@@ -1,0 +1,28 @@
+.git
+.github
+.idea
+.vscode
+.agents
+node_modules/
+tmp/
+coverage/
+.nyc_output/
+
+# local configuration and generated files
+# mounted at runtime, must not be baked into an image layer
+users/users.yml
+config.json
+config.js
+.sequelizerc
+.env
+.env.local
+
+# webpack output, rebuilt inside the image
+public/build
+public/views/build
+
+# tests and editor settings that are not needed at runtime
+test/
+docs/
+*.md
+!README.md
