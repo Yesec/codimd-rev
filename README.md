@@ -1,157 +1,123 @@
-CodiMD Rev
-===
+# CodiMD Rev
 
 English | [简体中文](README.zh-CN.md)
 
-This is a fork of [CodiMD 2.6.0](https://github.com/hackmdio/codimd) with local
-(LAN/offline) deployment in mind. Changes are summarised in
-[IMPROVEMENTS.md](IMPROVEMENTS.md) and [DEPENDENCY-UPGRADE.md](DEPENDENCY-UPGRADE.md).
+An offline-first fork of [CodiMD](https://github.com/hackmdio/codimd) 2.6.0, tuned for
+running on a LAN or an air-gapped server: no public CDN, accounts provisioned from a
+file, notes visible only to signed-in users, and a few round of fixes on top of the
+upstream editor and export pipeline.
 
-Highlights:
+Detailed change logs live in [IMPROVEMENTS.md](IMPROVEMENTS.md) and
+[DEPENDENCY-UPGRADE.md](DEPENDENCY-UPGRADE.md).
 
-- assets are served from the image by default (`CMD_USECDN=false`), no public CDN needed
-- MathJax and mermaid load on demand instead of on every note
-- accounts are provisioned from `users/users.yml`; self-service registration is off
-- new notes default to `limited`, so only signed-in users can open them
-- trash for deleted notes, slash commands, note templates, copy-section links,
-  keyboard navigation in the table of contents
-- PDF export renders formulas and mermaid diagrams and adds page numbers
-- dependencies bumped off the critical advisories (Sequelize 5 -> 6, xmldom -> @xmldom/xmldom)
+## What this fork changes
 
-Docker quick start:
+**Offline by default.** Every asset — Bootstrap, jQuery, CodeMirror, fonts, MathJax,
+mermaid — is served from the image. `CMD_USECDN` defaults to `false`, so an instance on
+a network without internet access renders and exports correctly.
+
+**Heavy libraries load on demand.** Upstream requests MathJax (~1 MB) and mermaid on
+every note. Here they are only fetched when the note actually contains math or a
+mermaid block, then the preview re-renders once they are ready. Code blocks containing
+`$` no longer trigger MathJax.
+
+**Accounts come from a file.** There is no self-service registration. Accounts are
+declared in `users/users.yml` and imported on start; both plain passwords and existing
+`passwordHash` values are accepted. Invalid files stop the container with a precise
+error instead of starting with a broken config.
+
+**Notes are private to signed-in users.** The default permission for notes created by a
+signed-in user is `limited`: anonymous visitors are redirected to the sign-in page on
+every note route (`/note`, `/download`, `/pdf`, `/publish`, `/s/note`, `/raw`). Override
+with `CMD_DEFAULT_PERMISSION`.
+
+**Trash instead of permanent delete.** Deleting a note soft-deletes it; `/trash` lists
+your deleted notes and can restore or purge them.
+
+**Editing and navigation.**
+
+- slash command menu (`/`) for headings, tables, code, math, mermaid, dates and templates
+- note templates on creation: meeting notes, weekly report, API documentation
+- copy-section link on every heading, with keyboard navigation and filtering in the
+  table of contents panel, plus a draggable panel width
+- light editor theme by default; night mode switches the editor with it
+- status bar and relative timestamps follow the interface language
+
+**PDF export.** Formulas and mermaid diagrams are rendered server-side before printing,
+and the output carries page numbers (A4, via Chrome DevTools `Page.printToPDF`).
+
+**Dependency security.** `sequelize` 5 → 6, `sequelize-cli` 6, `connect-session-sequelize` 7,
+`xmldom` replaced by the maintained `@xmldom/xmldom`, and the vulnerable
+`@hackmd/meta-marked` chain removed. `npm audit` criticals went from 2 to 0; remaining
+high-severity entries are optional paths (Pandoc import, object storage, archives) with
+no fixed release available.
+
+## Quick start
 
 ```bash
-cp .env.example .env
-cp users/users.example.yml users/users.yml   # add accounts here
+git clone https://github.com/Yesec/codimd-rev.git
+cd codimd-rev
+cp .env.example .env                          # adjust domain / secrets
+cp users/users.example.yml users/users.yml    # add your accounts
 docker compose up -d --build
 ```
 
----
+Open `http://localhost:3000` and sign in with an account from `users/users.yml`.
 
-The rest of this file is the upstream CodiMD documentation.
+The first build compiles the frontend and pulls PostgreSQL 16 plus Chromium for PDF
+export; the resulting image is about 1.9 GB. The app container exposes port 3000 and the
+database is only reachable inside the compose network.
 
-CodiMD
-===
+## Accounts
 
-[![build status][build-image]][build-url]
-[![version][github-version-badge]][github-release-page]
-[![Gitter][gitter-image]][gitter-url]
-[![Matrix][matrix-image]][matrix-url]
-[![POEditor][poeditor-image]][poeditor-url]
+`users/users.yml`:
 
-CodiMD lets you collaborate in real-time with markdown.
-Built on [HackMD](https://hackmd.io) source code, CodiMD lets you host and control your team's content with speed and ease.
+```yaml
+updateExisting: false   # true replaces the password of existing accounts on every start
 
-![screenshot](https://raw.githubusercontent.com/hackmdio/codimd/develop/public/screenshot.png)
-
-<!-- START doctoc generated TOC please keep comment here to allow auto update -->
-<!-- DON'T EDIT THIS SECTION, INSTEAD RE-RUN doctoc TO UPDATE -->
-# Table of Contents
-
-- [HackMD](#hackmd)
-- [CodiMD - The Open Source HackMD](#codimd---the-open-source-hackmd)
-- [Documentation](#documentation)
-  - [Deployment](#deployment)
-  - [Configuration](#configuration)
-  - [Upgrading and Migration](#upgrading-and-migration)
-  - [Developer](#developer)
-- [Contribution and Discussion](#contribution-and-discussion)
-- [Browser Support](#browser-support)
-- [License](#license)
-
-<!-- END doctoc generated TOC please keep comment here to allow auto update -->
-
-## HackMD
-
-[HackMD](https://hackmd.io) helps developers write better documents and build active communities with open collaboration.
-HackMD is built with one promise - **You own and control all your content**:
-- You should be able to easily [download all your online content at once](https://hackmd.io/c/news/%2Fs%2Fr1cx3a3SE).
-- Your content formatting should be portable as well. (That's why we choose [markdown](https://hackmd.io/features#Typography).)
-- You should be able to control your content's presentation with HTML, [slide mode](https://hackmd.io/p/slide-example), or [book mode](https://hackmd.io/c/book-example/).
-
-## CodiMD - The Open Source HackMD
-
-CodiMD is the free software version of [HackMD](https://hackmd.io), developed and open sourced by the HackMD team with reduced features (without book mode), you can use CodiMD for your community and own all your data. *(See the [origin of the name CodiMD](https://github.com/hackmdio/hackmd/issues/720).)* 
-
-CodiMD is perfect for open communities, while HackMD emphasizes on permission and access controls for commercial use cases. 
-
-HackMD team is committed to keep CodiMD open source. All contributions are welcome!
-
-## Documentation
-You would find all documentation here: [CodiMD Documentation](https://hackmd.io/c/codimd-documentation)
-
-### Deployment
-If you want to spin up an instance and start using immediately, see [Docker deployment](https://hackmd.io/c/codimd-documentation/%2Fs%2Fcodimd-docker-deployment).
-If you want to contribute to the project, start with [manual deployment](https://hackmd.io/c/codimd-documentation/%2Fs%2Fcodimd-manual-deployment).
-
-#### Docker Compose from source
-
-This repository ships a `Dockerfile` and a `docker-compose.yml` that build the current checkout and run it next to a PostgreSQL container:
-
-```bash
-cp .env.example .env    # adjust CMD_SESSION_SECRET, CMD_DOMAIN and POSTGRES_PASSWORD
-docker compose up -d --build
+users:
+  - email: alice@example.com
+    password: "pick-a-password"
+  - email: bob@example.com
+    passwordHash: "hex value of Users.password"
 ```
 
-The image is built on Node 22, contains Chromium (used by the server side PDF export) and runs `sequelize db:migrate` on startup. Visit `http://localhost:3000` afterwards. Set `CMD_ALLOW_ANONYMOUS=true` in `.env` if guests should create notes without an account.
+- missing accounts are created, existing ones are skipped, nothing is ever deleted
+- provide exactly one of `password` or `passwordHash` per entry
+- malformed files (bad YAML, invalid email, duplicate email, unknown keys) abort startup
+  with the offending entry named
+- the file is mounted read-only, so a restart is required after editing it
+- it contains credentials: it is git-ignored and docker-ignored, and should be `chmod 600`
 
-Pages, assets and redirects are generated for the host and port of the incoming request, so the same instance is reachable through `localhost`, a LAN IP or a reverse proxy without changing `CMD_DOMAIN`. That value is only used for canonical links such as OAuth callbacks and e-mails.
+To reuse a hash from an existing account:
 
+```bash
+docker compose exec database psql -U codimd -d codimd \
+  -c "SELECT password FROM \"Users\" WHERE email = 'alice@example.com';"
+```
 
-### Configuration
-CodiMD is highly customizable, learn about all configuration options of networking, security, performance, resources, privilege, privacy, image storage, and authentication in [CodiMD Configuration](https://hackmd.io/c/codimd-documentation/%2Fs%2Fcodimd-configuration).
+## Configuration
 
-### Upgrading and Migration
-Upgrade CodiMD from previous version? See [this guide](https://hackmd.io/c/codimd-documentation/%2Fs%2Fcodimd-upgrade)<br>
-Migrating from Etherpad? Follow [this guide](https://hackmd.io/c/codimd-documentation/%2Fs%2Fcodimd-migration-etherpad)
+All settings are environment variables in `.env`; the full set is documented in
+`.env.example`. The ones that matter most:
 
-### Developer
-Join our contributor community! Start from deploying [CodiMD manually](https://hackmd.io/c/codimd-documentation/%2Fs%2Fcodimd-manual-deployment), [connecting to your own database](https://hackmd.io/c/codimd-documentation/%2Fs%2Fcodimd-db-connection), [learn about the project structure](https://hackmd.io/c/codimd-documentation/%2Fs%2Fcodimd-project-structure), to [build your changes](https://hackmd.io/c/codimd-documentation/%2Fs%2Fcodimd-webpack) with the help of webpack.
-
-## Contribution and Discussion
-All contributions are welcome! Even asking a question helps.
-
-| Project | Contribution Types | Contribution Venue |
-| ------- | ------------------ | ------------------ |
-|**CodiMD**|:couple: Community chat|[Gitter][gitter-url]|
-||:bug: Issues, bugs, and feature requests|[Issue tracker](https://github.com/hackmdio/codimd/issues)|
-||:books: Improve documentation|[Documentations](https://hackmd.io/c/codimd-documentation)|
-||:pencil: Translation|[POEditor][poeditor-url]|
-||:coffee: Donation|[Buy us coffee](https://www.paypal.com/cgi-bin/webscr?cmd=_donations&business=KDGS4PREHX6QQ&lc=US&item_name=HackMD&currency_code=USD&bn=PP%2dDonationsBF%3abtn_donate_LG%2egif%3aNonHosted)|
-|**HackMD**|:question: Issues related to [HackMD](https://hackmd.io/)|[Issue tracker](https://github.com/hackmdio/hackmd-io-issues/issues)|
-||:pencil2: Translation|[hackmd-locales](https://github.com/hackmdio/hackmd-locales/tree/master/locales)|
-
-## Browser Support
-
-CodiMD is a service that runs on Node.js, while users use the service through browsers. We support your users using the following browsers: 
-- <img src="https://raw.githubusercontent.com/alrra/browser-logos/master/src/chrome/chrome_48x48.png" alt="Chrome" width="24px" height="24px" /> Chrome >= 47, Chrome for Android >= 47
-- <img src="https://raw.githubusercontent.com/alrra/browser-logos/master/src/safari/safari_48x48.png" alt="Safari" width="24px" height="24px" /> Safari >= 9, iOS Safari >= 8.4
-- <img src="https://raw.githubusercontent.com/alrra/browser-logos/master/src/firefox/firefox_48x48.png" alt="Firefox" width="24px" height="24px" /> Firefox >= 44
-- <img src="https://raw.githubusercontent.com/alrra/browser-logos/master/src/edge/edge_48x48.png" alt="Edge" width="24px" height="24px" /> Edge >= 12
-- <img src="https://raw.githubusercontent.com/alrra/browser-logos/master/src/opera/opera_48x48.png" alt="Opera" width="24px" height="24px" /> Opera >= 34, Opera Mini not supported
-- Android Browser >= 4.4
-
-To stay up to date with your installation it's recommended to subscribe the [release feed][github-release-feed].
-
-## License
-
-**License under AGPL.**
-
-[gitter-image]: https://img.shields.io/badge/gitter-hackmdio/codimd-blue.svg
-[gitter-url]: https://gitter.im/hackmdio/hackmd
-[build-image]: https://github.com/hackmdio/codimd/actions/workflows/build.yml/badge.svg
-[build-url]: https://github.com/hackmdio/codimd/actions/workflows/build.yml
-[github-version-badge]: https://img.shields.io/github/release/hackmdio/codimd.svg
-[github-release-page]: https://github.com/hackmdio/codimd/releases
-[github-release-feed]: https://github.com/hackmdio/codimd/releases.atom
-[poeditor-image]: https://img.shields.io/badge/POEditor-translate-blue.svg
-[poeditor-url]: https://poeditor.com/join/project/q0nuPWyztp
-[matrix-image]: https://img.shields.io/matrix/hackmdio_hackmd:gitter.im?color=blue&logo=matrix
-[matrix-url]: https://matrix.to/#/#hackmdio_hackmd:gitter.im
+| Variable | Default | Purpose |
+| --- | --- | --- |
+| `CMD_DOMAIN` | `localhost:3000` | Public host, used for OAuth/SAML callbacks and e-mail |
+| `CMD_PORT` | `3000` | Published host port |
+| `CMD_SESSION_SECRET` | placeholder | Session signing secret — change it |
+| `POSTGRES_PASSWORD` | `codimd` | Database password, fixed once the volume exists |
+| `CMD_DEFAULT_PERMISSION` | `limited` | Permission for new notes owned by a user |
+| `CMD_ALLOW_ANONYMOUS` | `false` | Allow use without an account |
+| `CMD_USECDN` | `false` | Load assets from public CDNs instead of the image |
+| `CMD_USERS_FILE` | `/codimd/users/users.yml` | Account file imported on start |
+| `CMD_ALLOW_EMAIL_REGISTER` | off | Re-enable the self-service registration endpoint |
 
 ### Reverse proxy and TLS
 
-Terminate TLS in front of the container and keep `CMD_PROTOCOL_USESSL=true` so links and OAuth callbacks use `https`. A minimal Caddy example:
+Terminate TLS in front of the container and set `CMD_PROTOCOL_USESSL=true`. Pages,
+assets and redirects follow the request `Host`, so LAN IPs and other ports work without
+touching `CMD_DOMAIN`.
 
 ```caddyfile
 notes.example.com {
@@ -159,54 +125,43 @@ notes.example.com {
 }
 ```
 
-With a reverse proxy, the page, assets and redirects follow the `Host` header, so `CMD_DOMAIN` only needs to match the public name for OAuth/SAML callbacks and e-mails.
+### Data and backup
 
-### Data, backup and reset
-
-`docker compose down` keeps the `database-data` and `uploads` volumes. `docker compose down -v` deletes them, including every note.
-
-```bash
-docker compose exec database pg_dump -U codimd codimd > backup.sql
-```
-
-If `POSTGRES_PASSWORD` is changed after the volume was created, PostgreSQL keeps the old password and the app keeps restarting; the entrypoint now prints this hint. Either restore the original password or recreate the volume with `docker compose down -v`.
-
-### Offline assets
-
-Static assets are served from the container by default (`CMD_USECDN=false`): Bootstrap, MathJax, mermaid and the rest come from `/build` and `/js`, so the instance works without internet access. Set `CMD_USECDN=true` only when you explicitly want the public CDNs.
-
-### Accounts without public registration
-
-The email sign-in flow has no registration form. Provision accounts from a
-YAML file instead:
+`docker compose down` keeps the `database-data` and `uploads` volumes;
+`docker compose down -v` deletes them together with every note.
 
 ```bash
-cp users/users.example.yml users/users.yml
-# edit: email plus password (or passwordHash)
-docker compose restart codimd
+docker compose exec database pg_dump -U codimd -d codimd > backup.sql
 ```
 
-The file is mounted read-only at `/codimd/users/users.yml` and imported before
-the app starts. Missing accounts are created, existing ones are skipped unless
-`updateExisting: true` is set (then the password is replaced), and accounts are
-never deleted. `passwordHash` takes the hex value CodiMD already stores in
-`Users.password`, so the plain-text password never has to be in the file:
+Changing `POSTGRES_PASSWORD` after the volume was initialised leaves PostgreSQL on the
+old password and the app in a restart loop; the entrypoint prints this hint on failure.
+
+## Development
+
+Requires Node >= 22.
 
 ```bash
-docker compose exec database psql -U codimd -d codimd \
-  -c "SELECT password FROM \"Users\" WHERE email = 'alice@example.com';"
+npm install
+npm run build       # bundles the frontend into public/build and public/views/build
+npm start
+npm run lint        # standard
+npm run mocha       # 137 unit tests
+npm run test:e2e    # smoke test against a running instance
 ```
 
-`users/users.yml` contains credentials and is ignored by git; keep it readable
-only by the deploy user (`chmod 600`).
+Database migrations run automatically in Docker; locally use
+`node_modules/.bin/sequelize db:migrate` with `CMD_DB_URL` set.
 
-### Default note permission
+## Built on CodiMD
 
-Notes created by a signed-in user get the `limited` permission: only signed-in
-users can open them, anonymous visitors are redirected to the sign-in page. Notes
-created anonymously (no owner) stay `freely`, because they have no owner to scope
-them to.
+This project is a modified distribution of CodiMD 2.6.0, which is itself built on the
+HackMD source code. Upstream documentation, including the full markdown syntax reference
+and the original configuration list, lives at
+[hackmdio/codimd](https://github.com/hackmdio/codimd). CodiMD Rev keeps the upstream
+editor, real-time collaboration engine and API, and tracks its own changes in
+[IMPROVEMENTS.md](IMPROVEMENTS.md).
 
-Override with `CMD_DEFAULT_PERMISSION` (default `limited`). The permission menu
-in the editor still allows switching a note to freely/editable/locked/protected/
-private.
+## License
+
+AGPL-3.0, inherited from upstream. See [LICENSE](LICENSE).
