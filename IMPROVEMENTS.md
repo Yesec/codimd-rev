@@ -218,3 +218,10 @@ Docker Compose 真实验证过（本机 Docker 29.9.3）：
 - `defaultPermission` 由 `editable` 改为 `limited`：登录用户新建的笔记默认只有登录用户可查看和编辑，未登录访问会被重定向到首页并提示无权限。
 - 未登录创建的笔记没有所有者，仍为 `freely`，否则任何人都无法再打开它。
 - 验证：登录用户新建的笔记 `permission=limited`；匿名访问 `/note`、`/note/download`、`/note/pdf`、`/note/publish`、`/s/note`、`/note/raw` 全部 302 到首页；另一个登录用户可正常打开；所有者侧权限标签显示“受限”。
+
+## 17. 品牌与标题（2026-12-01）
+
+- 站点标题、导航栏品牌、首页 masthead 与封面大标题统一改为 `CodiMD-Rev`。
+- 笔记页 `<title>` 规则改为 `笔记标题 - CodiMD-Rev`，空标题为 `CodiMD-Rev - Collaborative markdown notes`。
+- PDF 导出的默认文档名与 PDF 元信息标题同步改为 `CodiMD-Rev`。
+- 首页页脚保留上游归属：`Powered by CodiMD, forked as CodiMD-Rev`，并在首尾都链到对应的 GitHub 仓库。
