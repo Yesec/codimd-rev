@@ -1671,3 +1671,16 @@ div[contenteditable]:empty:not(:focus):before {
     color: #5f6368;
     color: var(--cmd-text-muted, #5f6368);
 }
+
+/* --------------------------------------------------------------------------
+   Measure: keep the reading column near 70 characters instead of 95
+   -------------------------------------------------------------------------- */
+
+/*
+ * markdown.css pins `.markdown-body` to 758px, which at 16px is roughly 95
+ * characters per line. Only the note page is narrowed: the same class is used
+ * by slide mode, where the viewport, not this rule, decides the width.
+ */
+.ui-view-area .markdown-body {
+    max-width: 68ch;
+}
