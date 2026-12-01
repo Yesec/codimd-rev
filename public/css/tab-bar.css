@@ -1,0 +1,205 @@
+/*
+ * 多文档标签栏
+ *
+ * 结构写在 public/views/codimd/body.ejs 里（body 的第一个子元素），逻辑在
+ * public/js/lib/tab-bar.js。这里只负责外观。
+ *
+ * 两条布局约束：
+ *
+ *  1. 标签栏是导航层：36px 高的独立横条，在正常文档流里紧跟导航栏，不浮在
+ *     编辑器上，也不跟导航栏挤在一起。
+ *  2. body 的 padding-top 由 index.js 的 checkLayout() 设成导航栏高度，行容器
+ *     .ui-content 是 height:100%。再插一条 36px 的横条会让整页多出 36px 的
+ *     滚动，所以让 .ui-content 让出这 36px，页面仍然恰好占满一屏。
+ *
+ * 「显示」和「让高度」由同一个 .is-ready 门控：脚本没跑起来时标签栏不出现，
+ * 内容区也保持原高度，不会留下一条空白或者一条多出来的滚动条。选择器带上
+ * .ui-tab-bar / .row 提高特异性，不依赖样式表加载顺序。
+ *
+ * 颜色全部走 index.css 的 --cmd-* 变量，body.night 换一套变量即可，这里不
+ * 额外写夜间覆盖色。
+ */
+
+.ui-tab-bar {
+    position: relative;
+    z-index: 30;
+    display: none;
+    align-items: stretch;
+    box-sizing: border-box;
+    width: 100%;
+    height: 36px;
+    /* the same shell surface as the navbar above it, so the two read as one
+       piece of chrome rather than two stacked bars */
+    background-color: var(--cmd-shell-bg, #fafafa);
+    border-bottom: 1px solid var(--cmd-shell-rule, rgba(0, 0, 0, 0.08));
+    font-size: 13px;
+    line-height: 1;
+}
+
+/* tab-bar.js 完成首次渲染后挂上 is-ready，标签栏这时才出现 */
+.ui-tab-bar.is-ready {
+    display: flex;
+}
+
+/* 主内容区让出标签栏的高度，避免整页多出一条滚动条 */
+.ui-tab-bar.is-ready ~ .row.ui-content {
+    height: calc(100% - 36px);
+}
+
+/* --------------------------------------------------------------------------
+   标签列表
+   -------------------------------------------------------------------------- */
+
+.ui-tab-bar-list {
+    display: flex;
+    flex: 1 1 auto;
+    align-items: stretch;
+    min-width: 0;
+    overflow-x: auto;
+    overflow-y: hidden;
+    /* 36px 的条里放不下滚动条，横向滚动由 tab-bar.js 接管滚轮 */
+    scrollbar-width: none;
+}
+
+.ui-tab-bar-list::-webkit-scrollbar {
+    height: 0;
+}
+
+.ui-tab {
+    position: relative;
+    display: flex;
+    flex: 0 0 auto;
+    align-items: center;
+    box-sizing: border-box;
+    height: 100%;
+    /* 18 个汉字 + 省略号在 13px 下约 247px，加左侧内边距、关闭按钮和间距，
+       留到 300px，CSS 的 text-overflow 才不会抢在按字数截断之前生效 */
+    max-width: 300px;
+    padding: 0 4px 0 12px;
+    /* 预留 2px，激活态的边线才不会把标签内容顶上去 */
+    border-bottom: 2px solid transparent;
+    background-color: transparent;
+    color: var(--cmd-text-muted, #5f6368);
+    transition: background-color var(--cmd-transition, 150ms ease),
+        color var(--cmd-transition, 150ms ease);
+}
+
+.ui-tab:hover {
+    background-color: var(--cmd-hover, rgba(0, 0, 0, 0.04));
+    color: var(--cmd-text, #1f2328);
+}
+
+.ui-tab.is-active {
+    background-color: var(--cmd-bg, #ffffff);
+    border-bottom-color: var(--cmd-accent, #337ab7);
+    color: var(--cmd-text, #1f2328);
+}
+
+.ui-tab-link {
+    display: flex;
+    align-items: center;
+    min-width: 0;
+    height: 100%;
+    color: inherit;
+    text-decoration: none;
+}
+
+.ui-tab-link:hover,
+.ui-tab-link:focus {
+    color: inherit;
+    text-decoration: none;
+}
+
+.ui-tab-label {
+    overflow: hidden;
+    max-width: 100%;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+}
+
+/* --------------------------------------------------------------------------
+   关闭按钮：默认不占视觉焦点，hover / 键盘聚焦时出现
+   -------------------------------------------------------------------------- */
+
+.ui-tab-close {
+    flex: 0 0 auto;
+    width: 18px;
+    height: 18px;
+    margin-left: 4px;
+    padding: 0;
+    border: 0;
+    border-radius: 3px;
+    background-color: transparent;
+    color: inherit;
+    font-size: 14px;
+    line-height: 18px;
+    text-align: center;
+    cursor: pointer;
+    opacity: 0;
+    visibility: hidden;
+    transition: opacity var(--cmd-transition, 150ms ease),
+        background-color var(--cmd-transition, 150ms ease);
+}
+
+.ui-tab:hover .ui-tab-close,
+.ui-tab:focus-within .ui-tab-close {
+    opacity: 1;
+    visibility: visible;
+}
+
+.ui-tab-close:hover,
+.ui-tab-close:focus {
+    background-color: var(--cmd-active, rgba(0, 0, 0, 0.07));
+    color: var(--cmd-text, #1f2328);
+    outline: none;
+}
+
+/* --------------------------------------------------------------------------
+   右侧固定入口
+   -------------------------------------------------------------------------- */
+
+.ui-tab-bar-add {
+    display: flex;
+    flex: 0 0 auto;
+    align-items: center;
+    justify-content: center;
+    box-sizing: border-box;
+    width: 36px;
+    border-left: 1px solid var(--cmd-border, #e6e6e6);
+    color: var(--cmd-text-muted, #5f6368);
+    text-decoration: none;
+    transition: background-color var(--cmd-transition, 150ms ease),
+        color var(--cmd-transition, 150ms ease);
+}
+
+.ui-tab-bar-add:hover,
+.ui-tab-bar-add:focus {
+    background-color: var(--cmd-hover, rgba(0, 0, 0, 0.04));
+    color: var(--cmd-accent, #337ab7);
+    text-decoration: none;
+}
+
+/* --------------------------------------------------------------------------
+   打印与动效偏好
+   -------------------------------------------------------------------------- */
+
+@media print {
+    .ui-tab-bar {
+        display: none !important;
+    }
+
+    /* 特异性要压过上面的 height: calc(...)，否则打印出来正文被裁掉 36px */
+    .ui-tab-bar ~ .row.ui-content,
+    .ui-tab-bar.is-ready ~ .row.ui-content {
+        height: auto;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .ui-tab-bar,
+    .ui-tab-bar *,
+    .ui-tab-bar *::before,
+    .ui-tab-bar *::after {
+        transition: none !important;
+    }
+}

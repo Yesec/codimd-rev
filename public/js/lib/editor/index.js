@@ -493,13 +493,20 @@ export default class Editor {
     }
   }
 
+  // the bar is 57px tall now; reading it instead of hard coding keeps the
+  // status dropdown inside the viewport when the height changes again
+  navbarHeight () {
+    const navbar = document.querySelector('.navbar')
+    return navbar ? navbar.getBoundingClientRect().height : 57
+  }
+
   handleStatusBarResize () {
     const onResize = debounce(() => {
       if (!this.statusBar) {
         return
       }
 
-      const maxHeight = window.innerHeight - this.statusBar.height() - 50 /* navbar height */ - 10 /* spacing */
+      const maxHeight = window.innerHeight - this.statusBar.height() - this.navbarHeight() - 10 /* spacing */
       this.statusBar.find('.status-theme ul.dropdown-menu').css('max-height', `${maxHeight}px`)
     }, 300)
 

@@ -13,6 +13,14 @@
  * 所以偏移能对齐。包高亮时按文本节点分段处理，不使用
  * Range#surroundContents()（选区跨元素时它会直接抛异常）。
  *
+ * 选中文字后浮出的是一个输入卡片（.ui-comment-float），不再切到右侧面板的
+ * 底部输入区，提交时右侧面板保持当前视图不跳动。面板底部的输入区仍然保留，
+ * 用于不选中任何文字时直接发一条文档级评论，两条路径走同一个 POST。
+ *
+ * CodeMirror 里划词也弹同一个卡片。编辑器给的是源码偏移，和预览区的偏移基准
+ * 不同，所以先在 #doc 的纯文本里找到选中的那段文本，用它的位置作为 anchor；
+ * 找不到（选区跨节点、含 markdown 符号）就只带 quote，不高亮。
+ *
  * 所有用户输入都用 text() 写入；@提及先把文本转义再拼 span。
  */
 
@@ -24,7 +32,13 @@ const QUOTE_LIMIT = 500
 const MARK_CLASS = 'ui-comment-mark'
 const FLAG_CLASS = 'ui-comment-anchor-flag'
 const FLAG_HOST_CLASS = 'ui-comment-anchor-host'
-const SELECTION_BUTTON_CLASS = 'ui-comment-selection-button'
+const FLOAT_CLASS = 'ui-comment-float'
+
+// 悬浮输入卡片：宽 320px，贴选区下方 8px；下方空间不足 200px 时翻到上方
+const FLOAT_QUOTE_LIMIT = 60
+const FLOAT_WIDTH = 320
+const FLOAT_GAP = 8
+const FLOAT_FLIP_SPACE = 200
 
 const MENTION_PATTERN = /@([A-Za-z0-9_.\u4e00-\u9fff-]+)/g
 
@@ -262,15 +276,24 @@ export default function initComments (options) {
   let comments = []
   let activeTab = 'toc'
   let pendingAnchor = null
-  let selectionDraft = null
   let markElements = new Map()
   let pollTimer = null
   let destroyed = false
   let mutating = false
   let flatCache = null
   let lastPanelWidth = 240
-  let selectionButtonEl = null
   let layoutQueued = false
+  // 悬浮输入卡片的状态；卡片挂在 body 上，与面板列表互不影响
+  let floatEl = null
+  let floatInput = null
+  let floatSend = null
+  let floatStatus = null
+  let floatQuote = null
+  let floatDraft = null
+  let floatRectFn = null
+  let floatQueued = false
+  let editorScrollerEl = null
+  let pointerDownInEditor = false
   let docObserver = null
   let viewAreaObserver = null
 
@@ -685,8 +708,7 @@ export default function initComments (options) {
   }
 
   function renderQuotePreview () {
-    const quote = (selectionDraft && selectionDraft.quote) ||
-      (pendingAnchor && pendingAnchor.quote) || ''
+    const quote = (pendingAnchor && pendingAnchor.quote) || ''
     if (quote) {
       $quotePreviewText.text(truncate(quote, 120))
       $quotePreview.prop('hidden', false)
@@ -699,7 +721,6 @@ export default function initComments (options) {
   function resetComposer () {
     $input.val('')
     pendingAnchor = null
-    selectionDraft = null
     renderQuotePreview()
     setStatus('')
   }
@@ -712,19 +733,7 @@ export default function initComments (options) {
       $input.trigger('focus')
       return
     }
-    const body = { content: content }
-    if (pendingAnchor) {
-      if (pendingAnchor.quote) body.quote = pendingAnchor.quote.slice(0, QUOTE_LIMIT)
-      const from = Number(pendingAnchor.from)
-      const to = Number(pendingAnchor.to)
-      if (Number.isFinite(from) && Number.isFinite(to) && to > from) {
-        body.anchor = { from: from, to: to }
-        // context 只在确实拿到前后文时才带上，避免给后端塞 null
-        if (pendingAnchor.context && typeof pendingAnchor.context === 'object') {
-          body.anchor.context = pendingAnchor.context
-        }
-      }
-    }
+    const body = buildBody(pendingAnchor, content)
     $send.prop('disabled', true)
     setStatus('发送中…')
     requestJSON(endpoint, { method: 'POST', body: body })
@@ -765,48 +774,164 @@ export default function initComments (options) {
   // 选区 -> 新批注
   // -------------------------------------------------------------------------
 
-  function hideSelectionButton () {
-    if (selectionButtonEl) {
-      $(selectionButtonEl).remove()
-      selectionButtonEl = null
+  function rectFromRange (range) {
+    if (!range) return null
+    let rect
+    try {
+      rect = range.getBoundingClientRect()
+    } catch (error) {
+      return null
     }
-    selectionDraft = null
+    if (!rect || (!rect.width && !rect.height)) return null
+    return {
+      left: rect.left,
+      right: rect.right,
+      top: rect.top,
+      bottom: rect.bottom,
+      width: rect.width,
+      height: rect.height
+    }
   }
 
-  function positionSelectionButton (rect) {
-    if (!selectionButtonEl) return
-    const top = rect.top + window.pageYOffset
-    const left = rect.left + window.pageXOffset + rect.width / 2
-    $(selectionButtonEl).css({
-      top: Math.max(4, top - 34) + 'px',
-      left: left + 'px'
+  function closeFloat () {
+    if (floatEl) $(floatEl).remove()
+    floatEl = null
+    floatInput = null
+    floatSend = null
+    floatStatus = null
+    floatQuote = null
+    floatDraft = null
+    floatRectFn = null
+  }
+
+  function floatHasText () {
+    return !!String(floatInput ? floatInput.val() : '').trim()
+  }
+
+  function setFloatStatus (message) {
+    if (floatStatus) floatStatus.text(message || '')
+  }
+
+  // 卡片按页面坐标定位：window 滚动时它自然跟着正文走，只有内层滚动容器
+  // （预览列、编辑器的 .CodeMirror-scroll）会让选区在视口里挪位，需要重算。
+  function positionFloat () {
+    if (!floatEl || !floatRectFn || destroyed) return
+    const rect = floatRectFn()
+    if (!rect) return
+    const margin = 8
+    const height = floatEl.offsetHeight || 0
+    const flipUp = (window.innerHeight - rect.bottom) < FLOAT_FLIP_SPACE
+    let top = flipUp ? rect.top - FLOAT_GAP - height : rect.bottom + FLOAT_GAP
+    if (top < margin) top = margin
+    let left = rect.left + rect.width / 2 - FLOAT_WIDTH / 2
+    const maxLeft = window.innerWidth - FLOAT_WIDTH - margin
+    if (maxLeft <= margin) left = margin
+    else left = Math.min(Math.max(left, margin), maxLeft)
+    $(floatEl).css({
+      top: (top + window.pageYOffset) + 'px',
+      left: (left + window.pageXOffset) + 'px'
     })
   }
 
-  function showSelectionButton (rect, draft) {
-    hideSelectionButton()
-    selectionDraft = draft
-    selectionButtonEl = $('<button type="button">')
-      .addClass(SELECTION_BUTTON_CLASS)
-      .text('添加评论')
-      .appendTo(document.body)[0]
-    positionSelectionButton(rect)
+  function queueFloatPosition () {
+    if (floatQueued || destroyed) return
+    floatQueued = true
+    window.requestAnimationFrame(function () {
+      floatQueued = false
+      positionFloat()
+    })
   }
 
-  function repositionSelectionButton () {
-    if (!selectionButtonEl || !selectionDraft || !selectionDraft.range) return
-    let rect
-    try {
-      rect = selectionDraft.range.getBoundingClientRect()
-    } catch (error) {
-      hideSelectionButton()
+  function openFloat (draft) {
+    if (destroyed || !canCommentNow() || !draft || typeof draft.getRect !== 'function') return
+    if (!draft.getRect()) return
+    // 已经有内容时不替换草稿，避免把用户正在输入的文字冲掉
+    if (floatEl && floatHasText()) return
+    closeFloat()
+    floatDraft = draft
+    floatRectFn = draft.getRect
+
+    const card = $('<div>').addClass(FLOAT_CLASS).attr({
+      role: 'dialog',
+      'aria-label': '添加评论'
+    })
+    floatQuote = $('<div class="ui-comment-float-quote">')
+      .text(truncate(draft.label || draft.quote, FLOAT_QUOTE_LIMIT))
+    const close = $('<button type="button" class="ui-comment-float-close">')
+      .attr({ title: '关闭', 'aria-label': '关闭' })
+      .text('×')
+    floatInput = $('<textarea class="ui-comment-float-input" rows="2">')
+      .attr('placeholder', '写下你的评论，Ctrl+Enter 提交')
+    floatStatus = $('<span class="ui-comment-float-status">').attr({
+      role: 'status',
+      'aria-live': 'polite'
+    })
+    floatSend = $('<button type="button" class="ui-comment-float-send">').text('评论')
+    const foot = $('<div class="ui-comment-float-foot">').append(floatStatus).append(floatSend)
+
+    card.append(floatQuote).append(close).append(floatInput).append(foot)
+    card.appendTo(document.body)
+    floatEl = card[0]
+
+    // 先在屏幕外量一次高度，再定位，避免卡片从左上角闪一下
+    card.css({ top: '-9999px', left: '-9999px' })
+    positionFloat()
+
+    close.on('click', closeFloat)
+    floatSend.on('click', submitFloat)
+    floatInput.on('keydown', function (event) {
+      if (event.key === 'Enter' && (event.ctrlKey || event.metaKey)) {
+        event.preventDefault()
+        submitFloat()
+      }
+    })
+    floatInput.trigger('focus')
+  }
+
+  function buildBody (draft, content) {
+    const body = { content: content }
+    if (!draft) return body
+    if (draft.quote) body.quote = String(draft.quote).slice(0, QUOTE_LIMIT)
+    const from = Number(draft.from)
+    const to = Number(draft.to)
+    if (Number.isFinite(from) && Number.isFinite(to) && to > from) {
+      body.anchor = { from: from, to: to }
+      // context 只在确实拿到前后文时才带上，避免给后端塞 null
+      if (draft.context && typeof draft.context === 'object') {
+        body.anchor.context = draft.context
+      }
+    }
+    return body
+  }
+
+  function submitFloat () {
+    if (destroyed) return
+    if (!canCommentNow()) {
+      setFloatStatus('没有评论权限')
       return
     }
-    if (!rect || (!rect.width && !rect.height)) {
-      hideSelectionButton()
+    const content = String(floatInput ? floatInput.val() : '').trim()
+    if (!content) {
+      setFloatStatus('请输入评论内容')
+      if (floatInput) floatInput.trigger('focus')
       return
     }
-    positionSelectionButton(rect)
+    const body = buildBody(floatDraft, content)
+    if (floatSend) floatSend.prop('disabled', true)
+    setFloatStatus('发送中…')
+    requestJSON(endpoint, { method: 'POST', body: body })
+      .then(function (data) {
+        const single = unwrapComment(data)
+        if (single && single.id !== undefined) upsertComment(single)
+        // 只刷新列表和正文标记，不切 Tab、不展开面板，当前视图不跳动
+        closeFloat()
+        applyMarks()
+        renderList()
+      })
+      .catch(function () {
+        setFloatStatus('发送失败，请重试')
+        if (floatSend) floatSend.prop('disabled', false)
+      })
   }
 
   function selectionInsideDoc (range) {
@@ -814,37 +939,201 @@ export default function initComments (options) {
     return container === docRoot || docRoot.contains(container)
   }
 
-  function handleMouseUp (event) {
-    if (!canCommentNow() || destroyed) return
-    if ($(event.target).closest('.' + SELECTION_BUTTON_CLASS).length) return
-    const selection = window.getSelection()
-    if (!selection || selection.rangeCount === 0 || selection.isCollapsed) {
-      hideSelectionButton()
-      return
+  // -------------------------------------------------------------------------
+  // 编辑器选区 -> 预览区偏移
+  // -------------------------------------------------------------------------
+
+  function getEditor (target) {
+    // 先用事件目标反查所属实例：双栏模式下 Codemirror 不止一个，
+    // 从 .CodeMirror 包装元素上取 .CodeMirror 属性拿到的才是同一个。
+    if (target) {
+      const closest = $(target).closest('.CodeMirror')[0]
+      if (closest && closest.CodeMirror) return closest.CodeMirror
     }
-    const range = selection.getRangeAt(0)
-    if (!selectionInsideDoc(range)) {
-      hideSelectionButton()
-      return
+    const wrapper = document.querySelector('.CodeMirror')
+    if (wrapper && wrapper.CodeMirror) return wrapper.CodeMirror
+    const fallback = window.editor
+    if (fallback && typeof fallback.getSelection === 'function') return fallback
+    return null
+  }
+
+  function isSpaceChar (ch) {
+    return ch === ' ' || ch === '\n' || ch === '\r' || ch === '\t' || ch === '\f' || ch === '\v'
+  }
+
+  // 折叠空白后的文本 + 回指原始偏移的映射表。markdown 源码里选区常带换行，
+  // 预览区纯文本里对应的是块之间的空档，直接 indexOf 找不到，用这套折算。
+  function normalizeWithMap (text) {
+    let out = ''
+    const map = []
+    let spaceAt = -1
+    for (let i = 0; i < text.length; i++) {
+      const ch = text.charAt(i)
+      if (isSpaceChar(ch)) {
+        if (spaceAt === -1) spaceAt = i
+        continue
+      }
+      if (spaceAt !== -1) {
+        out += ' '
+        map.push(spaceAt)
+        spaceAt = -1
+      }
+      out += ch
+      map.push(i)
     }
+    return { text: out, map: map }
+  }
+
+  function collectCandidates (haystack, needle) {
+    const found = []
+    if (!needle) return found
+    let index = haystack.indexOf(needle)
+    while (index !== -1 && found.length < 64) {
+      found.push(index)
+      index = haystack.indexOf(needle, index + 1)
+    }
+    return found
+  }
+
+  function pickCandidate (candidates, target) {
+    if (!candidates.length) return -1
+    let best = candidates[0]
+    let bestDistance = Math.abs(best - target)
+    for (let i = 1; i < candidates.length; i++) {
+      const distance = Math.abs(candidates[i] - target)
+      if (distance < bestDistance) {
+        best = candidates[i]
+        bestDistance = distance
+      }
+    }
+    return best
+  }
+
+  // 在预览纯文本里找编辑器选中的那段源码；多处命中取最接近原文比例位置的
+  // 那一处。找不到返回 null，调用方退化成「只存 quote，不高亮」。
+  function previewRangeForText (needle, ratio) {
+    const flat = getFlatText()
+    const text = String(needle || '')
+    if (!text || !flat) return null
+    const target = Math.min(1, Math.max(0, ratio)) * flat.length
+
+    const direct = collectCandidates(flat, text)
+    if (direct.length) {
+      const start = pickCandidate(direct, target)
+      return { from: start, to: start + text.length }
+    }
+
+    const compressed = normalizeWithMap(flat)
+    const wanted = normalizeSpace(text)
+    const greedy = collectCandidates(compressed.text, wanted)
+    if (!greedy.length) return null
+    const start = pickCandidate(greedy, target)
+    if (start < 0) return null
+    const from = compressed.map[start]
+    const last = compressed.map[start + wanted.length - 1]
+    if (from === undefined || last === undefined || last < from) return null
+    return { from: from, to: last + 1 }
+  }
+
+  function editorRect (editor, fromPos, toPos) {
+    try {
+      const start = editor.charCoords(fromPos, 'window')
+      const end = editor.charCoords(toPos, 'window')
+      const left = Math.min(start.left, end.left)
+      const right = Math.max(start.left, end.left)
+      const top = Math.min(start.top, end.top)
+      const bottom = Math.max(start.bottom, end.bottom)
+      return {
+        left: left,
+        right: right,
+        top: top,
+        bottom: bottom,
+        width: Math.max(0, right - left),
+        height: Math.max(0, bottom - top)
+      }
+    } catch (error) {
+      return null
+    }
+  }
+
+  function editorDraft (editor) {
+    if (!editor || typeof editor.getSelection !== 'function') return null
+    const source = String(editor.getSelection() || '')
+    const quote = source.trim()
+    if (!quote) return null
+    const fromPos = editor.getCursor('from')
+    const toPos = editor.getCursor('to')
+    let ratio = 0
+    try {
+      const total = Math.max(1, String(editor.getValue() || '').length)
+      ratio = editor.indexFromPos(fromPos) / total
+    } catch (error) {
+      ratio = 0
+    }
+    const draft = {
+      // label 是卡片上显示的原文；quote 会随锚点一起被改写，用于提交
+      label: quote.slice(0, QUOTE_LIMIT),
+      quote: quote.slice(0, QUOTE_LIMIT),
+      context: null,
+      getRect: function () { return editorRect(editor, fromPos, toPos) }
+    }
+    const found = previewRangeForText(quote, ratio)
+    if (found) {
+      const flat = getFlatText()
+      draft.from = found.from
+      draft.to = found.to
+      // quote 换成预览区里对应的那段文字：偏移和 quote 必须描述同一段内容，
+      // 否则列表重渲染时 locateRange() 会认为锚点已经失配而丢掉高亮。
+      const previewText = flat.slice(found.from, found.to).trim()
+      if (previewText) draft.quote = previewText.slice(0, QUOTE_LIMIT)
+      draft.context = {
+        before: flat.slice(Math.max(0, found.from - CONTEXT_PADDING), found.from).slice(-CONTEXT_LIMIT),
+        after: flat.slice(found.to, found.to + CONTEXT_PADDING).slice(0, CONTEXT_LIMIT)
+      }
+    }
+    return draft
+  }
+
+  function bindEditorScroll (editor) {
+    if (!editor || typeof editor.getScrollerElement !== 'function') return
+    const scroller = editor.getScrollerElement()
+    if (!scroller || scroller === editorScrollerEl) return
+    unbindEditorScroll()
+    editorScrollerEl = scroller
+    $(scroller).on('scroll.uicomments', queueFloatPosition)
+  }
+
+  function unbindEditorScroll () {
+    if (!editorScrollerEl) return
+    $(editorScrollerEl).off('.uicomments')
+    editorScrollerEl = null
+  }
+
+  function handleEditorMouseUp (event, startedInEditor) {
+    const editor = getEditor(event.target)
+    if (!editor || typeof editor.getWrapperElement !== 'function') return false
+    const wrapper = editor.getWrapperElement()
+    const insideWrapper = !!wrapper && (wrapper === event.target || $.contains(wrapper, event.target))
+    // 在编辑器里松开，或者按下点在编辑器里、拖到外面才松开，都算编辑器选区
+    if (!insideWrapper && !startedInEditor) return false
+    bindEditorScroll(editor)
+    const draft = editorDraft(editor)
+    if (!draft) {
+      if (!floatHasText()) closeFloat()
+      return true
+    }
+    openFloat(draft)
+    return true
+  }
+
+  function previewDraft (range) {
     const from = charOffset(docRoot, range.startContainer, range.startOffset)
     const to = charOffset(docRoot, range.endContainer, range.endOffset)
-    if (from < 0 || to <= from) {
-      hideSelectionButton()
-      return
-    }
+    if (from < 0 || to <= from) return null
     const quote = String(range.toString() || '').trim()
-    if (!quote) {
-      hideSelectionButton()
-      return
-    }
-    const rect = range.getBoundingClientRect()
-    if (!rect || (!rect.width && !rect.height)) {
-      hideSelectionButton()
-      return
-    }
+    if (!quote) return null
     const flat = getFlatText()
-    showSelectionButton(rect, {
+    return {
       from: from,
       to: to,
       quote: quote.slice(0, QUOTE_LIMIT),
@@ -852,8 +1141,53 @@ export default function initComments (options) {
         before: flat.slice(Math.max(0, from - CONTEXT_PADDING), from).slice(-CONTEXT_LIMIT),
         after: flat.slice(to, to + CONTEXT_PADDING).slice(0, CONTEXT_LIMIT)
       },
-      range: range.cloneRange()
-    })
+      // 用偏移现算矩形而不是缓存 Range：applyMarks() 会重切正文文本节点，
+      // 旧的 Range 边界点会失效，位置就再也算不出来了。
+      getRect: function () { return rectForOffsets(from, to) }
+    }
+  }
+
+  function rectForOffsets (from, to) {
+    const resolved = resolveRange(docRoot, from, to)
+    if (!resolved) return null
+    const first = resolved.segments[0]
+    const last = resolved.segments[resolved.segments.length - 1]
+    const range = document.createRange()
+    try {
+      range.setStart(first.node, first.start)
+      range.setEnd(last.node, last.end)
+    } catch (error) {
+      return null
+    }
+    return rectFromRange(range)
+  }
+
+  function handleMouseUp (event) {
+    if (destroyed) return
+    const startedInEditor = pointerDownInEditor
+    pointerDownInEditor = false
+    if ($(event.target).closest('.' + FLOAT_CLASS).length) return
+    if (!canCommentNow()) {
+      closeFloat()
+      return
+    }
+    if (handleEditorMouseUp(event, startedInEditor)) return
+    const selection = window.getSelection()
+    if (!selection || selection.rangeCount === 0 || selection.isCollapsed) {
+      if (!floatHasText()) closeFloat()
+      return
+    }
+    const range = selection.getRangeAt(0)
+    if (!selectionInsideDoc(range)) {
+      if (!floatHasText()) closeFloat()
+      return
+    }
+    const draft = previewDraft(range.cloneRange())
+    if (!draft) {
+      if (!floatHasText()) closeFloat()
+      return
+    }
+    openFloat(draft)
   }
 
   function addComment (anchor) {
@@ -867,7 +1201,7 @@ export default function initComments (options) {
         context: draft.context && typeof draft.context === 'object' ? draft.context : null
       }
       : null
-    hideSelectionButton()
+    closeFloat()
     setTab('comments')
     renderQuotePreview()
     $input.trigger('focus')
@@ -926,7 +1260,6 @@ export default function initComments (options) {
 
   $panel.on('click.uicomments', '.ui-comment-quote-clear', function () {
     if (pendingAnchor) pendingAnchor.quote = ''
-    if (selectionDraft) selectionDraft.quote = ''
     renderQuotePreview()
   })
 
@@ -1043,27 +1376,35 @@ export default function initComments (options) {
 
   $(document).on('mouseup.uicomments', handleMouseUp)
 
+  // 记下按下点是否落在编辑器里：拖选到编辑器外面再松手时，
+  // mouseup 的 target 已经不在 .CodeMirror 内了，仅靠它可以漏判。
   $(document).on('mousedown.uicomments', function (event) {
-    if ($(event.target).closest('.' + SELECTION_BUTTON_CLASS).length) return
-    if ($(event.target).closest('#doc').length) return
-    if (selectionButtonEl) hideSelectionButton()
+    const editor = getEditor(event.target)
+    const wrapper = editor && typeof editor.getWrapperElement === 'function'
+      ? editor.getWrapperElement()
+      : null
+    pointerDownInEditor = !!wrapper && (wrapper === event.target || $.contains(wrapper, event.target))
   })
 
-  $('body').on('click.uicomments', '.' + SELECTION_BUTTON_CLASS, function (event) {
-    event.preventDefault()
-    const draft = selectionDraft
-    if (!draft) return
-    const selection = window.getSelection()
-    if (selection && selection.removeAllRanges) selection.removeAllRanges()
-    addComment(draft)
+  // 点卡片外面关闭；卡片内自由操作，选字、右键都不受影响
+  $(document).on('mousedown.uicomments', function (event) {
+    if (!floatEl) return
+    if ($.contains(floatEl, event.target) || floatEl === event.target) return
+    closeFloat()
+  })
+
+  // Esc 关闭；Ctrl/Cmd+Enter 提交交给输入框自身处理
+  $(document).on('keydown.uicomments', function (event) {
+    if (event.key !== 'Escape' || !floatEl) return
+    closeFloat()
   })
 
   $(window).on('resize.uicomments', queueLayout)
   $(window).on('resize.uicomments', refreshFlags)
+  $(window).on('resize.uicomments', queueFloatPosition)
   $(window).on('scroll.uicomments', queueLayout)
-  $(window).on('scroll.uicomments', repositionSelectionButton)
   // scroll 不冒泡，委托绑不上，必须直接绑在滚动容器上
-  if (viewAreaEl) $(viewAreaEl).on('scroll.uicomments', repositionSelectionButton)
+  if (viewAreaEl) $(viewAreaEl).on('scroll.uicomments', queueFloatPosition)
 
   $(document).on('visibilitychange.uicomments', function () {
     if (!document.hidden && activeTab === 'comments') refresh()
@@ -1081,9 +1422,13 @@ export default function initComments (options) {
     docObserver.observe(docRoot, { childList: true, subtree: true, characterData: true })
   }
 
-  // 面板收起/展开、窗口缩放都会改变预览列的位置，重新摆一次
+  // 面板收起/展开会让预览列变宽或变窄，选区随之在视口里横向移动。
+  // 只重排高亮不够，浮层也要跟着挪，否则它会停在旧位置上。
   if (typeof window.ResizeObserver === 'function' && viewAreaEl) {
-    viewAreaObserver = new window.ResizeObserver(queueLayout)
+    viewAreaObserver = new window.ResizeObserver(function () {
+      queueLayout()
+      queueFloatPosition()
+    })
     viewAreaObserver.observe(viewAreaEl)
   }
 
@@ -1108,7 +1453,8 @@ export default function initComments (options) {
       if (viewAreaObserver) viewAreaObserver.disconnect()
       docObserver = null
       viewAreaObserver = null
-      hideSelectionButton()
+      closeFloat()
+      unbindEditorScroll()
       clearMarks()
       markElements = new Map()
       comments = []

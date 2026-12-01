@@ -86,6 +86,7 @@ import appState from './lib/appState'
 import { initNavbarUnderline } from './lib/navbar-underline'
 import initComments from './lib/comment'
 import initNotifications from './lib/notifications'
+import initTabBar from './lib/tab-bar'
 
 // relative timestamps follow the page language (moment ships all locales)
 if (typeof moment !== 'undefined' && document.documentElement.lang) {
@@ -101,6 +102,7 @@ require('../css/slash-menu.css')
 require('../css/navbar-underline.css')
 require('../css/comment.css')
 require('../css/notifications.css')
+require('../css/tab-bar.css')
 require('../css/slide-preview.css')
 require('../css/site.css')
 require('spin.js/spin.css')
@@ -507,6 +509,12 @@ $(document).ready(function () {
     canComment: function () {
       return typeof window.havePermission === 'function' ? window.havePermission() : true
     }
+  })
+  // open-document tabs; `socket` is assigned before DOM ready fires
+  window.codimdTabBar = initTabBar({
+    noteId: noteid,
+    serverurl: serverurl,
+    socket: socket
   })
   $(document).on('click', '.ui-heading-anchor', function (event) {
     event.preventDefault()

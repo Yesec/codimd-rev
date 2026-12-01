@@ -348,3 +348,79 @@ Docker Compose 真实验证过（本机 Docker 29.9.3）：
 `--cmd-text-muted` 保持 `#5f6368` 未动：它和 faint 的 ΔE76 在亮色是 8.1、暗色 9.1，层次已经分得开；再压深会削掉正文到 muted 之间的差距。
 
 整改后 `npx impeccable detect` 对首页、笔记页、回收站均返回 `[]`。
+
+## 23. 导航外壳统一与多文档标签栏（2026-12-01）
+
+### 编辑页导航栏向首页靠拢
+
+首页重做后两边观感不一致，这轮把编辑页的导航栏按首页的设计语言重做：
+
+| 项 | 改前 | 改后 |
+| --- | --- | --- |
+| 高度 | 50px | 56px（内容盒）+ 1px 下边线 |
+| 背景 | `#fbfbfb` | `#fafafa`（与首页同色） |
+| 下边线 | `#e6e6e6` 实色 | `rgba(0,0,0,0.08)` |
+| 品牌字号/字重 | 18px / 700 / 正字距 | 15px / 600 / `-0.01em` |
+| 导航项圆角 | 4px | 8px |
+| 导航项内边距 | `5px 10px` | `6px 12px` |
+| 图标按钮内边距 | `5px 8px` | `6px 10px` |
+| 阴影 | `--cmd-shadow-sm` | 无（首页只有边框） |
+| 字体 | Source Sans Pro | 系统字体栈 |
+
+新增 5 个变量（亮色/暗色各一套，只追加不改已有值）：`--cmd-shell-bg`、`--cmd-shell-text`、`--cmd-shell-text-muted`、`--cmd-shell-rule`、`--cmd-shell-hover`。
+
+`--cmd-radius` 仍是 4px，导航栏内圆角单独写死 8px，避免影响编辑器其他组件。
+
+顺带修掉两处按 50px 高度写死的假设：
+
+- `public/js/lib/editor/index.js` 的 `handleStatusBarResize` 里 `window.innerHeight - statusBar.height() - 50`，改成读 `.navbar` 的实际高度。
+- `.cmd-navbar-spacer` 的 `margin-top: 17px` 改成 20px。
+
+### 多文档标签栏
+
+导航栏下方新增一条 36px 的标签横条，用于在多个打开的笔记之间跳转。
+
+- **会话内**：存在 `localStorage` 的 `codimdOpenNotes`，刷新还在，换浏览器或换设备就没了。不做服务端持久化。
+- 最多保留 12 个，按打开时间升序，超出时丢掉最早打开的。
+- 标签显示标题（按码位截断到 18 字符），当前笔记高亮（白底 + 2px 强调色下边线）。
+- 点击标签同标签页跳转；中键或 × 关闭；关闭当前标签时跳到相邻标签，没有相邻的回到首页；关掉最后一个标签也回首页。
+- 标题优先取 socket 的 `refresh`/`check` 事件里的 `data.title`，拿不到时退回解析 `<title>`。
+- 列表横向溢出时滚轮转横向滚动；`+` 按钮新标签页打开 `/new`。
+- 标签栏和 `.ui-content` 的高度联动由同一个 `.is-ready` 门控：脚本没跑起来时标签栏不出现，内容区也不让高度，不会留下空白或多余滚动条。
+- 打印时隐藏。
+
+新增 `public/js/lib/tab-bar.js`（461 行）、`public/css/tab-bar.css`（203 行），`body.ejs` 顶部加 4 行 DOM。
+
+`localStorage` 在同一个浏览器的多个标签页间共享，读-改-写不是原子的：两个页面同时写会整体覆盖。每次写入前重新读取，并监听 `storage` 事件重画，把窗口压到最小；没有上 `navigator.locks`，判断不值得为这个展示功能加一层异步等待。
+
+### 评论悬浮框
+
+评论输入从「面板底部固定输入框」改成跟随选区的悬浮卡片（参考 Overleaf 的批注模式）：
+
+- 选中文字后在选区下方 8px 浮出 320px 宽的卡片，显示被选中的原文（截断 60 字）、textarea、「评论」按钮和关闭 ×。
+- 视口底部空间不足 200px 时翻到选区上方；左右做视口夹取。
+- 点外部、按 Esc、点 × 都关闭；`Ctrl/Cmd+Enter` 提交。
+- **提交后不切换右侧面板**，评论直接出现在列表里。
+- 支持在 CodeMirror 编辑器里划词：先用 `indexOf` 在预览纯文本里定位选中文本，命中则统一按预览偏移存锚点；找不到就降级为只存 quote（不高亮）。
+- 编辑器划词提交时把 `quote` 改写为预览区对应的那段文字，保证 `anchor` 和 `quote` 描述同一段内容，否则列表重渲染会判定锚点失配而丢掉高亮。
+- 面板底部的输入框保留，用于不选中文字的文档级评论；两条路径共用同一个 POST。
+- 面板收起/展开由 `ResizeObserver` 触发浮层重算位置。
+
+### 评论 API 契约修复
+
+`POST /notes/:id/comments` 之前一律返回 400：前端发 `anchor.context = { before, after }`（选区前后文），后端 `validateAnchor` 只接受字符串。
+
+`normalizeAnchor` 现在同时接受字符串和 `{before, after}` 对象，都存成 JSON。新增 `test/comment-anchor.js` 覆盖 8 种输入（对象、字符串、缺失、部分对象、超长、错误类型、反向区间、小数偏移）。
+
+### 编辑器信息条
+
+`<span class="ui-lastchangeuser-name">` 加进信息条，`updateLastChangeUser()` 写入 `profile.name`。
+
+原来只显示 `[头像] CHANGED 5秒前`，现在显示 `[头像] collab-a CHANGED 5秒前`——不用悬停就能知道是谁改的。
+
+### 导航栏细节修正
+
+- 右侧按钮垂直居中：`.navbar-right` 加 `display: flex; align-items: center`，按钮 `margin` 归零。修前中心偏上 5px，修后偏移 0。用 flex 在 `<ul>` 而不是 `<li>` 上，否则下拉菜单会变成 flex 子项、破坏绝对定位。
+- 在线人数按钮不再有滑动下划线：`initNavbarUnderline` 的作用范围从 `.cmd-navbar .navbar-nav` 收窄到 `.cmd-navbar .cmd-navbar-actions`。那个 `<ul>` 只有一个图标，加下划线看起来像「选中了某个 tab」。
+- 首页导航栏在「简介/历史」切换时不再左右晃动：两者高度不同，滚动条出现/消失会让内容区宽度在 1385px 和 1400px 之间跳变。`html { scrollbar-gutter: stable }` 始终预留滚动条宽度。
+- 状态栏「长度 N」不再隐形：`public/js/lib/editor/index.js` 原本硬编码 `color: white`，压在 `#fbfbfb` 状态栏上对比度 1.0:1。改成清空内联颜色，落回样式表的 `--cmd-text-muted`。

@@ -63,6 +63,15 @@
     --cmd-radius: 4px;
     --cmd-radius-lg: 6px;
     --cmd-transition: 150ms ease;
+
+    /* shared with the landing page so both surfaces read as one product.
+       --cmd-radius stays 4px on purpose: the editor body still depends on it,
+       so the navbar hard-codes its own 8px radius instead. */
+    --cmd-shell-bg: #fafafa;
+    --cmd-shell-text: #111;
+    --cmd-shell-text-muted: #5c5c5c;
+    --cmd-shell-rule: rgba(0, 0, 0, 0.08);
+    --cmd-shell-hover: rgba(0, 0, 0, 0.035);
 }
 
 body.night {
@@ -100,6 +109,15 @@ body.night {
     --cmd-code-bg: rgba(255, 255, 255, 0.06);
     --cmd-code-inline-bg: rgba(255, 255, 255, 0.09);
     --cmd-table-head-bg: rgba(255, 255, 255, 0.05);
+
+    /* landing-page tokens, dark counterpart. The shell keeps its own surface
+       (#333 page, #2d2f31 panels) instead of lifting the light #fafafa, and
+       the muted text keeps roughly the same contrast step it has in light. */
+    --cmd-shell-bg: #2d2f31;
+    --cmd-shell-text: #e8eaed;
+    --cmd-shell-text-muted: #a8adb3;
+    --cmd-shell-rule: rgba(255, 255, 255, 0.1);
+    --cmd-shell-hover: rgba(255, 255, 255, 0.06);
 }
 
 /* --------------------------------------------------------------------------
@@ -116,7 +134,10 @@ body {
     padding: 0;
     max-width: inherit;
     min-width: 200px;
-    padding-top: 51px;
+    /* pre-JS fallback only: index.js re-measures .navbar on load and on resize.
+       56px content box + the 1px bottom hairline = the 57px outerHeight the
+       script reads back, so the first paint and the measurement agree. */
+    padding-top: 57px;
     background-color: #ffffff;
     background-color: var(--cmd-bg, #ffffff);
     color: #1f2328;
@@ -184,24 +205,53 @@ body.night ::-webkit-scrollbar-thumb:hover {
    Navbar
    -------------------------------------------------------------------------- */
 
-.navbar-default {
-    background-color: #fbfbfb;
-    background-color: var(--cmd-surface, #fbfbfb);
-    border: 0;
-    border-bottom: 1px solid rgba(0, 0, 0, 0.07);
-    border-bottom-color: var(--cmd-navbar-rule, rgba(0, 0, 0, 0.07));
-    box-shadow: 0 1px 2px rgba(27, 31, 36, 0.07);
-    box-shadow: var(--cmd-shadow-sm, 0 1px 2px rgba(27, 31, 36, 0.07));
-    min-height: 50px;
+/*
+ * Shell bar. The height and the flat hairline follow the landing masthead
+ * (60px there, 56px here because the CodeMirror toolbar sits right below it).
+ * The bar carries its own system font stack, so the page font from site.css
+ * ("Source Sans Pro") no longer leaks into the navigation chrome.
+ */
+.cmd-navbar {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC",
+        "Microsoft YaHei", "Helvetica Neue", Arial, sans-serif;
 }
 
+.navbar-default {
+    background-color: #fafafa;
+    background-color: var(--cmd-shell-bg, #fafafa);
+    border: 0;
+    border-bottom: 1px solid rgba(0, 0, 0, 0.08);
+    border-bottom-color: var(--cmd-shell-rule, rgba(0, 0, 0, 0.08));
+    /* flat: the landing page separates surfaces with a rule, not a shadow */
+    box-shadow: none;
+    min-height: 56px;
+}
+
+/*
+ * Brand: 15px / 600 / -0.01em, the same three numbers as .masthead-brand.
+ * Bootstrap pins the box at 50px with 15px of vertical padding; with a 20px
+ * line box the height has to grow to 56px and the padding to 18px so the text
+ * stays optically centred in the taller bar. Horizontal padding stays 15px.
+ */
 .navbar-default .navbar-brand {
-    color: #1f2328;
-    color: var(--cmd-text, #1f2328);
-    font-weight: 700;
-    letter-spacing: 0.01em;
+    color: #111;
+    color: var(--cmd-shell-text, #111);
+    font-size: 15px;
+    font-weight: 600;
+    height: 56px;
+    letter-spacing: -0.01em;
     line-height: 20px;
+    padding: 18px 15px;
     transition: color var(--cmd-transition, 150ms ease);
+}
+
+/*
+ * The icon-to-label gap on the landing page is 9px. The editor markup already
+ * contains one collapsible space between </i> and the label (~4px at 15px), so
+ * the margin only supplies the remainder.
+ */
+.navbar-default .navbar-brand > .fa {
+    margin-right: 5px;
 }
 
 .navbar-default .navbar-brand:hover,
@@ -211,8 +261,8 @@ body.night ::-webkit-scrollbar-thumb:hover {
 }
 
 /*
- * The bar is 50px tall and its content box is 50px as well, so a 30px item
- * (20px line + 2x5px padding) floated to the top leaves 20px of empty space
+ * The bar is 56px tall and its content box is 56px as well, so a 32px item
+ * (20px line + 2x6px padding) floated to the top leaves 24px of empty space
  * underneath. Centre the items in the bar instead of relying on margin-top.
  */
 /* align-items on the list, not the item: a flex <li> would turn the dropdown
@@ -220,28 +270,27 @@ body.night ::-webkit-scrollbar-thumb:hover {
 .cmd-navbar .navbar-right {
     display: flex;
     align-items: center;
-    height: 50px;
+    height: 56px;
 }
 
 .navbar-default .navbar-nav > li > a {
-    color: #5f6368;
-    color: var(--cmd-text-muted, #5f6368);
+    color: #5c5c5c;
+    color: var(--cmd-shell-text-muted, #5c5c5c);
     line-height: 20px;
-    border-radius: 4px;
-    border-radius: var(--cmd-radius, 4px);
+    border-radius: 8px;
     margin-top: 0;
     margin-bottom: 0;
-    padding: 5px 10px;
+    padding: 6px 12px;
     transition: background-color var(--cmd-transition, 150ms ease),
         color var(--cmd-transition, 150ms ease);
 }
 
 .navbar-default .navbar-nav > li > a:hover,
 .navbar-default .navbar-nav > li > a:focus {
-    color: #1f2328;
-    color: var(--cmd-text, #1f2328);
-    background-color: rgba(0, 0, 0, 0.04);
-    background-color: var(--cmd-hover, rgba(0, 0, 0, 0.04));
+    color: #111;
+    color: var(--cmd-shell-text, #111);
+    background-color: rgba(0, 0, 0, 0.035);
+    background-color: var(--cmd-shell-hover, rgba(0, 0, 0, 0.035));
 }
 
 .navbar-default .navbar-nav > .active > a,
@@ -270,17 +319,17 @@ body.night ::-webkit-scrollbar-thumb:hover {
 }
 
 .navbar-default .btn-link {
-    color: #5f6368;
-    color: var(--cmd-text-muted, #5f6368);
+    color: #5c5c5c;
+    color: var(--cmd-shell-text-muted, #5c5c5c);
 }
 
 .navbar-default .btn-link:hover,
 .navbar-default .btn-link:focus {
-    color: #1f2328;
-    color: var(--cmd-text, #1f2328);
+    color: #111;
+    color: var(--cmd-shell-text, #111);
     text-decoration: none;
-    background-color: rgba(0, 0, 0, 0.04);
-    background-color: var(--cmd-hover, rgba(0, 0, 0, 0.04));
+    background-color: rgba(0, 0, 0, 0.035);
+    background-color: var(--cmd-shell-hover, rgba(0, 0, 0, 0.035));
 }
 
 .navbar-brand {
@@ -295,7 +344,11 @@ body.night ::-webkit-scrollbar-thumb:hover {
     margin-right: 0;
 }
 
-/* Segmented control used by the edit/both/view switcher and the night toggle */
+/*
+ * Segmented control used by the edit/both/view switcher and the night toggle.
+ * 6px instead of the shell's 8px: three adjacent 8px buttons would read as
+ * pills, and the group has to keep looking like one segmented block.
+ */
 .navbar .btn-group {
     margin-right: 8px;
     vertical-align: top;
@@ -305,8 +358,7 @@ body.night ::-webkit-scrollbar-thumb:hover {
     background-color: transparent;
     background-image: none;
     border: 1px solid transparent;
-    border-radius: 4px;
-    border-radius: var(--cmd-radius, 4px);
+    border-radius: 6px;
     color: #5f6368;
     color: var(--cmd-text-muted, #5f6368);
     box-shadow: none;
@@ -349,9 +401,9 @@ body.night ::-webkit-scrollbar-thumb:hover {
 .navbar .btn-link.btn-file,
 .navbar .cmd-icon-btn {
     border: 0;
-    border-radius: 6px;
+    border-radius: 8px;
     line-height: 20px;
-    padding: 5px 8px;
+    padding: 6px 10px;
     transition: background-color var(--cmd-transition, 150ms ease),
         color var(--cmd-transition, 150ms ease);
 }
@@ -368,10 +420,11 @@ body.night ::-webkit-scrollbar-thumb:hover {
     text-decoration: none;
 }
 
-/* Divider between the view switcher and the night toggle */
+/* Divider between the view switcher and the night toggle. It is a hairline of
+   the bar itself, so it uses the same rule colour as the bottom border. */
 .cmd-night-group {
-    border-left: 1px solid #e6e6e6;
-    border-left-color: var(--cmd-border, #e6e6e6);
+    border-left: 1px solid rgba(0, 0, 0, 0.08);
+    border-left-color: var(--cmd-shell-rule, rgba(0, 0, 0, 0.08));
     margin-left: 2px;
     padding-left: 8px;
 }
@@ -384,7 +437,9 @@ body.night ::-webkit-scrollbar-thumb:hover {
 
 /* Inline spacer kept in the markup for the small-screen layout */
 .cmd-navbar-spacer {
-    margin-top: 17px;
+    /* 17px was tuned for the old 50px bar; the bar is 56px now, so the
+       spacer needs the extra 6px to stay on the same baseline */
+    margin-top: 20px;
     color: #6b7280;
     color: var(--cmd-text-faint, #6b7280);
 }
@@ -394,8 +449,38 @@ body.night ::-webkit-scrollbar-thumb:hover {
     padding: 0;
 }
 
+/*
+ * The tools list holds the segmented control, the night toggle and the two
+ * icon buttons. Bootstrap gives the navbar-form it borrows its layout from an
+ * 8px top margin, which was tuned for the old 50px bar; in a 56px bar that
+ * parks the 32px buttons 4px above the menu links on the right. 12px puts the
+ * whole row on one baseline without turning the list into a flex container,
+ * so the gaps between the button groups stay as they were.
+ *
+ * Above 768px only: below that the collapse stacks the list, where the
+ * horizontal baseline does not exist.
+ */
+@media (min-width: 768px) {
+    .cmd-navbar .cmd-navbar-tools {
+        margin-top: 12px;
+        margin-bottom: 12px;
+    }
+}
+
 .navbar-nav.cmd-navbar-actions {
     padding: 0;
+}
+
+/*
+ * Menus that drop out of the bar take the shell radius as well. Scoped to
+ * .cmd-navbar on purpose: .dropdown-menu is shared with the status bar and the
+ * permission menu, and those keep --cmd-radius-lg.
+ *
+ * No square top corners here: index.css detaches the menu from its link with
+ * a 6px top margin, so Bootstrap's attached-menu treatment does not apply.
+ */
+.cmd-navbar .dropdown-menu {
+    border-radius: 8px;
 }
 
 /* Status pills: connected / online / offline */
@@ -612,6 +697,42 @@ body.night ::-webkit-scrollbar-thumb:hover {
    Night overrides for the menu layer
    -------------------------------------------------------------------------- */
 
+/*
+ * extra.css loads after this file and paints `.night .navbar` with
+ * --cmd-surface / --cmd-border. The shell tokens need one extra class to win
+ * for the editor navbar only; the landing page never has .cmd-navbar.
+ *
+ * Order matters below: the hover/focus rules further down have the same
+ * specificity as the plain item rule, so this block has to stay above them.
+ */
+.night .cmd-navbar.navbar-default {
+    background-color: #2d2f31;
+    background-color: var(--cmd-shell-bg, #2d2f31);
+    border-bottom-color: rgba(255, 255, 255, 0.1);
+    border-bottom-color: var(--cmd-shell-rule, rgba(255, 255, 255, 0.1));
+}
+
+/* extra.css sets `.night .navbar a` to full #e8eaed. The nav items keep the
+   muted step the light bar uses; hover below takes them to full strength. */
+.night .cmd-navbar.navbar-default .navbar-nav > li > a {
+    color: #a8adb3;
+    color: var(--cmd-shell-text-muted, #a8adb3);
+}
+
+/* The icon buttons follow the same muted step. The segmented control keeps
+   its existing `.night .navbar .btn-default` colour, so it is left alone. */
+.night .cmd-navbar.navbar-default .btn-link {
+    color: #a8adb3;
+    color: var(--cmd-shell-text-muted, #a8adb3);
+}
+
+/* The muted base above outranks `.night .btn:hover`, so the hover state needs
+   to be restated here or the icons would stop brightening. */
+.night .cmd-navbar.navbar-default .btn-link:hover,
+.night .cmd-navbar.navbar-default .btn-link:focus {
+    color: #ffffff;
+}
+
 .night .navbar-default .navbar-nav > li > a:focus,
 .night .navbar-default .navbar-nav > li > a:hover,
 .night .navbar-default .navbar-brand:focus,
@@ -623,6 +744,14 @@ body.night ::-webkit-scrollbar-thumb:hover {
 .night .navbar-default .navbar-nav > .open > a:focus,
 .night .navbar-default .navbar-nav > .open > a:hover {
     background: rgba(255, 255, 255, 0.1);
+    color: #ffffff;
+}
+
+/* The muted base above outranks the Bootstrap `.open` colour, so the open
+   item is restated here to stay white while its menu is down. */
+.night .cmd-navbar.navbar-default .navbar-nav > .open > a,
+.night .cmd-navbar.navbar-default .navbar-nav > .open > a:focus,
+.night .cmd-navbar.navbar-default .navbar-nav > .open > a:hover {
     color: #ffffff;
 }
 
