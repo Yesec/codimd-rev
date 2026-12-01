@@ -2,38 +2,47 @@
  * CodiMD cover page (index / landing / history)
  *
  * This bundle is standalone: it ships on the index page only, next to
- * Bootstrap 3 and site.css, and it never loads index.css. The page is
- * single-theme dark, so the values below are literal instead of the --cmd-*
- * tokens that the editor shell uses.
+ * Bootstrap 3 and site.css, and it never loads index.css. Everything this page
+ * needs is therefore declared here, in a single light theme.
+ *
+ * Layout: a flex column — 60px hairline masthead, main area, footer pinned to
+ * the bottom of the viewport. No gradients, no coloured glow, no shadows
+ * except on overlays (modals and dropdowns).
+ *
+ * Every foreground colour below is checked against the #fafafa page and the
+ * #ffffff surface at 4.5:1 or better; the pairs are noted next to the tokens.
  */
 
-/*
- * Globals
- */
+/* --------------------------------------------------------------------------
+   Tokens
+   -------------------------------------------------------------------------- */
 
-/* Links */
+:root {
+    --cover-bg: #fafafa;
+    --cover-surface: #fff;
 
-a,
-a:focus,
-a:hover {
-    color: #fff;
+    /* 18.1:1 on --cover-bg */
+    --cover-text: #111;
+    /* 6.4:1 on --cover-bg, 6.7:1 on --cover-surface */
+    --cover-text-muted: #5c5c5c;
+    /* 5.1:1 on --cover-bg — used for footer and list meta */
+    --cover-text-faint: #6b6b6b;
+
+    --cover-rule: rgba(0, 0, 0, 0.08);
+    --cover-rule-soft: rgba(0, 0, 0, 0.055);
+    --cover-rule-strong: rgba(0, 0, 0, 0.16);
+    --cover-hover: rgba(0, 0, 0, 0.035);
+
+    /* 5.3:1 on --cover-bg — links, focus ring, pinned marker */
+    --cover-accent: #2c6da3;
+
+    --cover-radius: 8px;
+    --cover-radius-lg: 10px;
 }
 
-/* Custom default button */
-
-.btn-default,
-.btn-default:hover,
-.btn-default:focus {
-    background-color: #fff;
-    border: 1px solid #fff;
-    color: #1f2328;
-    text-shadow: none;
-    /* Prevent inheritence from `body` */
-}
-
-/*
- * Base structure
- */
+/* --------------------------------------------------------------------------
+   Base
+   -------------------------------------------------------------------------- */
 
 html {
     height: 100%;
@@ -41,432 +50,463 @@ html {
 
 html,
 body {
-    background-color: #23262b;
-}
-
-body {
-    background-image:
-        radial-gradient(1100px 620px at 50% -12%, rgba(51, 122, 183, 0.34), rgba(35, 38, 43, 0) 62%),
-        radial-gradient(760px 420px at 92% 112%, rgba(87, 166, 224, 0.12), rgba(35, 38, 43, 0) 60%);
-    background-repeat: no-repeat;
-    background-attachment: fixed;
-    color: #fff;
-    min-height: 100%;
-    text-align: center;
-    text-shadow: 0 1px 3px rgba(0, 0, 0, 0.5);
-}
-
-/* Extra markup and styles for table-esque vertical and horizontal centering */
-
-.site-wrapper {
-    display: table;
-    height: 100vh;
-    /* For at least Firefox */
-    min-height: 100%;
-    padding: 10px;
-    width: 100%;
-}
-
-.site-wrapper-inner {
-    display: table-cell;
-    vertical-align: middle;
-}
-
-.cover-container {
-    margin-left: auto;
-    margin-right: auto;
-    padding-top: 40px;
-    width: 100%;
-}
-
-/* Padding for spacing */
-
-.inner {
-    padding: 10px;
+    background-color: var(--cover-bg);
+    overflow-x: hidden;
 }
 
 /*
- * Header
+ * site.css is bundled after this file and sets "Source Sans Pro" on body with
+ * element specificity, so the platform stack needs one more element to win.
  */
+html body {
+    color: var(--cover-text);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC",
+        "Microsoft YaHei", "Helvetica Neue", Arial, sans-serif;
+    font-size: 14px;
+    letter-spacing: 0;
+    min-height: 100%;
+    text-align: left;
+    text-shadow: none;
+}
 
-.masthead {
-    left: 0;
-    position: absolute;
-    top: 0;
-    width: 100%;
+a {
+    color: var(--cover-text);
+    text-decoration: none;
+    transition: color 150ms ease;
+}
+
+a:focus,
+a:hover {
+    color: var(--cover-accent);
+    text-decoration: none;
+}
+
+input {
+    color: var(--cover-text);
+}
+
+/*
+ * site.css is bundled after this file and wipes every outline with
+ * ":focus { outline: none !important }". One element plus the pseudo-class
+ * outranks it, so keyboard focus stays visible.
+ */
+html :focus-visible {
+    outline: 2px solid var(--cover-accent) !important;
+    outline-offset: 2px;
+}
+
+.cover-page {
+    display: flex;
+    flex-direction: column;
+    min-height: 100vh;
+}
+
+/* --------------------------------------------------------------------------
+   Masthead: one row, one hairline
+   -------------------------------------------------------------------------- */
+
+.cover-masthead {
+    background-color: var(--cover-surface);
+    border-bottom: 1px solid var(--cover-rule);
+    flex: 0 0 auto;
+}
+
+.cover-masthead-inner {
+    align-items: center;
+    display: flex;
+    gap: 28px;
+    height: 60px;
+    margin: 0 auto;
+    max-width: 1040px;
+    padding: 0 24px;
 }
 
 .masthead-brand {
-    font-size: 20px;
-    font-weight: 700;
-    letter-spacing: 0.01em;
-    margin-bottom: 10px;
-    margin-top: 10px;
-    text-align: left;
+    color: var(--cover-text);
+    flex: 0 0 auto;
+    font-size: 15px;
+    font-weight: 600;
+    letter-spacing: -0.01em;
+    line-height: 1;
+    margin: 0;
+    white-space: nowrap;
 }
 
 .masthead-brand > .fa {
-    margin-right: 4px;
-    opacity: 0.8;
+    color: var(--cover-text-muted);
+    margin-right: 9px;
+}
+
+.cover-nav {
+    flex: 1 1 auto;
+    min-width: 0;
 }
 
 .masthead-nav {
-    margin: 0 auto;
-    max-width: 1000px;
-    padding-left: 10px;
-    padding-right: 10px;
-    text-align: left;
+    display: flex;
+    gap: 22px;
+    list-style: none;
+    margin: 0;
+    padding: 0;
 }
 
+/* The underline is positioned against the link box, so the box owns the
+   distance between the label and the line. */
 .masthead-nav > li {
-    display: inline-block;
+    display: block;
 }
 
 .masthead-nav > li + li {
-    margin-left: 20px;
+    margin-left: 0;
 }
 
 .masthead-nav > li > a {
-    border-bottom: 2px solid transparent;
-    color: #fff;
-    /* IE8 proofing */
-    color: rgba(255, 255, 255, 0.75);
-    font-size: 16px;
-    font-weight: bold;
-    padding-bottom: 4px;
-    padding-left: 0;
-    padding-right: 0;
-    transition: color 150ms ease, border-bottom-color 150ms ease;
+    background-color: transparent;
+    border: 0;
+    color: var(--cover-text-muted);
+    display: block;
+    font-size: 14px;
+    font-weight: 500;
+    line-height: 24px;
+    padding: 0 0 6px;
+    transition: color 150ms ease;
 }
 
 .masthead-nav > li > a:hover,
 .masthead-nav > li > a:focus {
     background-color: transparent;
-    border-bottom-color: #a9a9a9;
-    border-bottom-color: rgba(255, 255, 255, 0.25);
-    color: #fff;
+    color: var(--cover-text);
 }
 
 .masthead-nav > .active > a,
 .masthead-nav > .active > a:hover,
 .masthead-nav > .active > a:focus {
-    border-bottom-color: #fff;
-    color: #fff;
-}
-
-@media (min-width: 768px) {
-    .masthead-brand {
-        float: left;
-    }
-    .masthead-nav {
-        float: none;
-    }
-    .inner {
-        padding: 30px 25px;
-    }
+    color: var(--cover-text);
 }
 
 /*
- * Cover
+ * navbar-underline.css is bundled after this file and paints the landing-page
+ * line white for the old dark header. One extra class outranks it, so the line
+ * follows the light theme without editing that file.
  */
+.cover-masthead .masthead-nav .cmd-underline {
+    background-color: var(--cover-text);
+    border-radius: 1px;
+    height: 2px;
+}
 
-.cover {
-    padding: 0 20px;
+.cover-masthead-actions {
+    align-items: center;
+    display: flex;
+    flex: 0 0 auto;
+    gap: 10px;
+    margin-left: auto;
+}
+
+.cover-notification-nav {
+    align-items: center;
+    display: flex;
+    list-style: none;
+    margin: 0;
+    padding: 0;
+}
+
+.cover-notification-nav > .ui-notification-entry {
+    margin: 0;
+}
+
+.cover-notification-nav > .ui-notification-entry > a {
+    border-radius: 6px;
+    color: var(--cover-text-muted);
+    line-height: 1;
+    padding: 8px;
+}
+
+.cover-notification-nav > .ui-notification-entry > a:hover,
+.cover-notification-nav > .ui-notification-entry > a:focus {
+    background-color: var(--cover-hover);
+    color: var(--cover-text);
+}
+
+.cover-notification-nav .ui-notification-entry .ui-notification-badge {
+    right: 1px;
+    top: 1px;
+}
+
+/* Bootstrap's .btn-sm is 12px; the header row needs a readable label. */
+.cover-masthead-actions .btn-sm {
+    font-size: 13px;
+    padding: 6px 11px;
+}
+
+.cover-masthead-actions .btn-group > .btn:first-child {
+    padding-left: 12px;
+}
+
+/*
+ * cover.js calls .hide()/.show() on these two blocks, which sets an inline
+ * display. They stay block-level so jQuery has nothing to guess about, and the
+ * children are inline-blocks that keep one row.
+ */
+.cover-masthead-group {
+    display: block;
+    white-space: nowrap;
+}
+
+.cover-masthead-group > * {
+    vertical-align: middle;
+}
+
+.cover-masthead-group > * + * {
+    margin-left: 8px;
+}
+
+.cover-masthead-group .ui-profile {
+    display: inline-block;
+}
+
+.ui-profile {
+    position: relative;
+}
+
+.ui-profile-label {
+    color: var(--cover-text-muted);
+    font-weight: 500;
+    padding: 0 6px;
+}
+
+.ui-profile-label:hover,
+.ui-profile-label:focus,
+.ui-profile-label:active {
+    color: var(--cover-text);
+    text-decoration: none;
+}
+
+.ui-avatar {
+    border-radius: 50%;
+    display: inline-block;
+    height: 20px;
+    line-height: 1;
+    margin-right: 6px;
+    overflow: hidden;
+    vertical-align: middle;
+    width: 20px;
+}
+
+.ui-name {
+    margin-right: 4px;
+}
+
+/* --------------------------------------------------------------------------
+   Main
+   -------------------------------------------------------------------------- */
+
+.cover-main {
+    flex: 1 0 auto;
+}
+
+.cover-hero {
+    padding: 88px 24px 64px;
+}
+
+.cover-hero-inner,
+.cover-section-inner,
+.cover-foot-inner {
+    margin: 0 auto;
+    max-width: 860px;
+}
+
+.cover-hero-inner {
+    text-align: center;
 }
 
 .cover-heading {
-    font-size: 46px;
-    font-weight: 700;
-    letter-spacing: -0.02em;
-    line-height: 1.15;
-    margin-bottom: 0.4em;
+    color: var(--cover-text);
+    font-size: 42px;
+    font-weight: 650;
+    letter-spacing: -0.03em;
+    line-height: 1.12;
+    margin: 0 0 18px;
 }
 
-.cover-heading > .fa {
-    opacity: 0.85;
-}
-
-.cover p.lead {
-    color: rgba(255, 255, 255, 0.72);
+.cover-lead {
+    color: var(--cover-text-muted);
     font-size: 18px;
     font-weight: 400;
-    line-height: 1.6;
-    margin: 0 auto 1.8em;
-    max-width: 620px;
-    text-shadow: none;
+    letter-spacing: -0.005em;
+    line-height: 1.55;
+    margin: 0 auto 32px;
+    max-width: 540px;
 }
 
-.cover .btn-lg {
-    font-weight: 600;
-    letter-spacing: 0.01em;
-    padding: 11px 22px;
+.cover-alert {
+    border: 1px solid var(--cover-rule);
+    border-radius: var(--cover-radius);
+    font-size: 14px;
+    margin: 0 auto 24px;
+    max-width: 480px;
+    padding: 12px 16px;
+    text-align: left;
 }
 
-.cover .alert {
-    border: 0;
-    border-radius: 6px;
-    margin-bottom: 1.4em;
-    text-shadow: none;
+.cover-cta {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+    justify-content: center;
+    margin: 0;
 }
 
-.ui-or {
-    color: rgba(255, 255, 255, 0.5);
-    margin: 5px;
+.cover-btn-primary,
+.cover-btn-secondary {
+    border-radius: var(--cover-radius);
+    font-size: 14px;
+    font-weight: 500;
+    height: 40px;
+    line-height: 38px;
+    padding: 0 20px;
 }
 
-/* Feature row under the hero */
+.cover-btn-secondary {
+    background-color: transparent;
+    border-color: var(--cover-rule-strong);
+    color: var(--cover-text);
+}
+
+.cover-btn-secondary:focus,
+.cover-btn-secondary:hover {
+    background-color: var(--cover-hover);
+    border-color: rgba(0, 0, 0, 0.26);
+    color: var(--cover-text);
+}
+
+/* Feature row: icon and label on one line, hairline box, no tile, no shadow */
+
+.cover-features {
+    display: flex;
+    gap: 16px;
+    margin-top: 56px;
+}
+
 .cmd-feature {
-    padding: 8px 10px 16px;
-}
-
-.cmd-feature > a {
-    background-color: rgba(255, 255, 255, 0.04);
-    border: 1px solid rgba(255, 255, 255, 0.08);
-    border-radius: 10px;
-    display: block;
-    padding: 22px 16px;
-    text-decoration: none;
-    text-shadow: none;
+    align-items: center;
+    border: 1px solid var(--cover-rule);
+    border-radius: var(--cover-radius-lg);
+    color: var(--cover-text);
+    display: flex;
+    flex: 1 1 0;
+    gap: 10px;
+    min-width: 0;
+    padding: 15px 18px;
+    text-align: left;
     transition: background-color 160ms ease, border-color 160ms ease;
 }
 
-.cmd-feature > a:hover,
-.cmd-feature > a:focus {
-    background-color: rgba(255, 255, 255, 0.08);
-    border-color: rgba(255, 255, 255, 0.18);
+.cmd-feature:hover,
+.cmd-feature:focus {
+    background-color: var(--cover-surface);
+    border-color: var(--cover-rule-strong);
+    color: var(--cover-text);
     text-decoration: none;
 }
 
 .cmd-feature .fa {
-    color: rgba(255, 255, 255, 0.85);
-    display: block;
-    margin-bottom: 14px;
+    color: var(--cover-text-muted);
+    flex: 0 0 auto;
+    font-size: 15px;
+    line-height: 1;
 }
 
-.cmd-feature h4 {
-    color: rgba(255, 255, 255, 0.92);
-    font-size: 15px;
+.cover-feature-title {
+    font-size: 14px;
+    font-weight: 500;
+    line-height: 1.4;
+    min-width: 0;
+}
+
+/* --------------------------------------------------------------------------
+   History
+   -------------------------------------------------------------------------- */
+
+.cover-history {
+    padding: 40px 24px 72px;
+}
+
+.cover-section-head {
+    border-bottom: 1px solid var(--cover-rule);
+    margin-bottom: 18px;
+    padding-bottom: 14px;
+}
+
+.cover-section-title {
+    color: var(--cover-text);
+    font-size: 22px;
     font-weight: 600;
+    letter-spacing: -0.015em;
+    line-height: 1.3;
     margin: 0;
 }
 
-/*
- * Footer
- */
-
-.mastfoot {
-    color: #999;
-    /* IE8 proofing */
-    color: rgba(255, 255, 255, 0.45);
-    font-size: 13px;
+.cover-section-note {
+    color: var(--cover-text-faint);
+    font-size: 12px;
+    line-height: 1.6;
+    margin: 6px 0 0;
 }
 
-.mastfoot a {
-    color: rgba(255, 255, 255, 0.62);
-    text-decoration: none;
-    transition: color 150ms ease;
+.cover-toolbar {
+    align-items: center;
+    border: 0;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin: 0 0 10px;
+    padding: 0;
 }
 
-.mastfoot a:hover,
-.mastfoot a:focus {
-    color: #fff;
-    text-decoration: none;
+.cover-toolbar .form-group {
+    margin: 0;
 }
 
-.social-foot {
-    line-height: 30px;
-    margin-top: 10px;
+.cover-toolbar-tags {
+    flex: 0 1 auto;
+    min-width: 0;
 }
 
-.social-foot > * {
-    display: inline-block !important;
-    line-height: 20px;
-    vertical-align: middle !important;
+.cover-toolbar-search {
+    flex: 1 1 220px;
+    min-width: 0;
 }
 
-/*
- * Affix and center
- */
-
-@media (min-width: 768px) {
-    /* Pull out the header and footer */
-    .masthead {
-        left: 0;
-        position: absolute;
-        top: 0;
-        width: 100% !important;
-    }
-    .mastfoot {
-        bottom: 0;
-        position: fixed;
-    }
-    /* Start the vertical centering */
-    .site-wrapper-inner {
-        vertical-align: middle;
-    }
-    /* Handle the widths */
-    .masthead,
-    .mastfoot,
-    .cover-container {
-        width: 100%;
-        /* Must be percentage or pixels for horizontal alignment */
-    }
+.cover-toolbar .search {
+    width: 100%;
 }
 
-@media (min-width: 992px) {
-    .masthead,
-    .mastfoot,
-    .cover-container {
-        width: 1000px;
-    }
+.cover-toolbar-actions {
+    align-items: center;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-left: auto;
 }
 
-@media (max-width: 767px) {
-    .cover-container {
-        padding-top: 72px;
-    }
-    .cover-heading {
-        font-size: 34px;
-    }
-    .cover p.lead {
-        font-size: 16px;
-    }
-    .masthead-brand {
-        text-align: center;
-    }
-    .masthead-nav {
-        text-align: center;
-    }
+.cover-toolbar-actions > span {
+    display: inline-flex;
+    gap: 6px;
 }
 
-.section ul {
-    list-style: none;
+.ui-use-tags {
+    max-width: 320px;
+    min-width: 172px;
 }
 
-/* custom */
-
-html,
-body {
-    overflow-x: hidden;
-}
-
-input {
-    color: black;
-}
-
-.mastfoot {
-    position: relative;
+.select2-container {
+    margin: 0 !important;
 }
 
 .select2-container-multi .select2-choices .select2-search-field input {
     font-family: inherit;
     padding: 5px 12px;
-}
-
-.select2-container {
-    margin: 0 auto !important;
-}
-
-/*
- * User pages: history list
- */
-
-.list {
-    display: -webkit-inline-flex;
-    display: -moz-inline-flex;
-    display: -ms-inline-flex;
-    display: -o-inline-flex;
-    display: inline-flex;
-    -webkit-flex-direction: row;
-    -moz-flex-direction: row;
-    -ms-flex-direction: row;
-    flex-direction: row;
-    -webkit-flex-flow: row wrap;
-    -moz-flex-flow: row wrap;
-    -ms-flex-flow: row wrap;
-    flex-flow: row wrap;
-    -webkit-justify-content: flex-start;
-    -moz-justify-content: flex-start;
-    -ms-justify-content: flex-start;
-    justify-content: flex-start;
-    padding-left: 0;
-    width: 100%;
-}
-
-.list {
-    margin: 20px 0;
-}
-
-.list li {
-    padding: 0 10px;
-}
-
-.list li * {
-    word-break: break-word;
-    word-wrap: break-word;
-}
-
-.list li a {
-    text-decoration: none;
-}
-
-.list li p {
-    color: #8b9197;
-}
-
-.list li .item {
-    background: #fff;
-    border: 1px solid rgba(255, 255, 255, 0.1);
-    border-radius: 10px;
-    box-shadow: 0 4px 14px rgba(0, 0, 0, 0.22);
-    color: #1f2328;
-    display: table;
-    margin: 10px 0;
-    min-height: 134px;
-    min-width: 100%;
-    padding: 5px 25px;
-    text-shadow: none;
-    transition: border-color 160ms ease, box-shadow 160ms ease;
-}
-
-.list li .item:hover {
-    border-color: rgba(87, 166, 224, 0.5);
-    box-shadow: 0 8px 22px rgba(0, 0, 0, 0.32);
-}
-
-.list li .item .content {
-    display: table-cell;
-    vertical-align: middle;
-}
-
-.list li .item .content h4,
-.list li .item .content h5 {
-    font-weight: 600;
-    margin-top: 4px;
-}
-
-.list li .item .content .tags {
-    line-height: 25px;
-}
-
-.list li .item .content .tags span {
-    display: inline-block;
-    line-height: 15px;
-}
-
-.form-inline {
-    padding: 0 10px;
-}
-
-.form-control {
-    border-color: rgba(255, 255, 255, 0.14);
-    border-radius: 6px;
-    transition: border-color 150ms ease, box-shadow 150ms ease;
-}
-
-.form-control:focus {
-    border-color: #57a6e0;
-    box-shadow: 0 0 0 3px rgba(87, 166, 224, 0.22);
 }
 
 .sort.asc {
@@ -477,78 +517,436 @@ input {
     text-decoration: underline;
 }
 
-.ui-avatar {
-    border-radius: 3px;
-    display: inline-block;
-    line-height: 1;
-    overflow: hidden;
-    vertical-align: middle;
+.ui-nohistory {
+    color: var(--cover-text-faint);
+    font-size: 14px;
+    font-weight: 400;
+    line-height: 1.6;
+    margin: 48px 0;
+    text-align: center;
 }
 
-.ui-avatar.circle {
-    border-radius: 50%;
+.ui-import-from-browser {
+    border-radius: var(--cover-radius);
+    font-size: 14px;
+    margin-bottom: 8px;
+}
+
+/* One column, hairline between rows, faint hover. No card, no shadow. */
+
+.list {
+    display: block;
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    width: 100%;
+}
+
+/* List.js puts Bootstrap grid classes on every <li>; force the single column. */
+.list li {
+    float: none;
+    padding: 0;
+    width: 100%;
+}
+
+.list li * {
+    word-break: break-word;
+    word-wrap: break-word;
+}
+
+.list li a {
+    color: var(--cover-text);
+    display: block;
+    text-decoration: none;
+}
+
+.list li .item {
+    border-radius: 6px;
+    color: var(--cover-text);
+    display: block;
+    min-height: 60px;
+    padding: 14px 40px 14px 38px;
+    position: relative;
+    text-align: left;
+    transition: background-color 150ms ease;
+}
+
+.list li + li .item {
+    box-shadow: inset 0 1px 0 var(--cover-rule-soft);
+}
+
+.list li .item:hover {
+    background-color: var(--cover-hover);
+}
+
+.list li .item .content {
+    display: block;
+}
+
+/*
+ * The item template lives in cover.js: <p class="text">, <p class="meta"> with
+ * the relative and absolute time, and <p class="tags">. A list row is not a
+ * document section, so the note title is a paragraph and the history heading
+ * stays the only h2 on the page.
+ */
+.list li .item .content .text {
+    color: var(--cover-text);
+    font-size: 14px;
+    font-weight: 500;
+    line-height: 1.45;
+    margin: 0 0 4px;
+}
+
+.list li .item .content .meta {
+    color: var(--cover-text-faint);
+    font-size: 12px;
+    line-height: 1.7;
+    margin: 0;
+}
+
+.list li .item .content .meta > .fa {
+    margin-right: 5px;
+}
+
+.list li .item .content .meta-sep {
+    padding: 0 6px;
+}
+
+.list li .item .content .tags {
+    line-height: 20px;
+    margin: 5px 0 0;
+}
+
+.list li .item .content .tags span {
+    display: inline-block;
+    line-height: 15px;
+}
+
+.list li .item .content .tags .label {
+    background-color: rgba(0, 0, 0, 0.05);
+    border-radius: 4px;
+    color: var(--cover-text-muted);
+    font-size: 12px;
+    font-weight: 400;
+    padding: 3px 7px;
 }
 
 .ui-history-close {
-    font-size: 16px;
-    opacity: 0.4;
+    color: var(--cover-text-faint);
+    cursor: pointer;
+    font-size: 13px;
+    opacity: 0;
     position: absolute;
-    right: 14px;
+    right: 12px;
     top: 15px;
     transition: opacity 150ms ease;
 }
 
-.ui-history-close:hover {
+.list li .item:hover .ui-history-close,
+.ui-history-close:focus {
     opacity: 1;
 }
 
 .ui-history-pin {
-    font-size: 16px;
-    left: 14px;
-    opacity: 0.2;
+    color: var(--cover-text-faint);
+    cursor: pointer;
+    font-size: 12px;
+    left: 13px;
+    opacity: 0;
     position: absolute;
-    top: 15px;
+    top: 16px;
     transition: opacity 150ms ease;
-    -webkit-transition: opacity 150ms ease;
 }
 
-.item:hover .ui-history-pin:hover {
+.list li .item:hover .ui-history-pin {
+    opacity: 0.55;
+}
+
+.ui-history-pin:hover,
+.ui-history-pin:focus {
     opacity: 1;
 }
 
-.item .ui-history-pin.active {
-    color: #d43f3a;
+.ui-history-pin.active {
+    color: var(--cover-accent);
     opacity: 1;
 }
 
-.ui-use-tags {
-    max-width: 344px;
-    min-width: 172px;
+/*
+ * List.js owns the <ul.pagination> as a nested list and cover.js toggles it
+ * with jQuery .show()/.hide(), which writes an inline display on the element.
+ * Non-flex centring keeps working when that inline style changes.
+ */
+
+.pagination {
+    display: block;
+    margin: 22px 0 0;
+    padding: 0;
+    text-align: center;
 }
+
+.pagination > li {
+    display: inline-block;
+}
+
+.pagination > li > a,
+.pagination > li > span {
+    background-color: transparent;
+    border: 1px solid transparent;
+    border-radius: 6px;
+    color: var(--cover-text-muted);
+    float: none;
+    font-size: 12px;
+    line-height: 1;
+    margin: 0 2px;
+    padding: 8px 11px;
+}
+
+.pagination > li > a:hover,
+.pagination > li > a:focus {
+    background-color: var(--cover-hover);
+    border-color: transparent;
+    color: var(--cover-text);
+}
+
+.pagination > .active > a,
+.pagination > .active > a:hover,
+.pagination > .active > a:focus {
+    background-color: var(--cover-text);
+    border-color: var(--cover-text);
+    color: var(--cover-surface);
+}
+
+.pagination > .disabled > a,
+.pagination > .disabled > span {
+    background-color: transparent;
+    border-color: transparent;
+    color: var(--cover-text-faint);
+}
+
+/* --------------------------------------------------------------------------
+   Footer
+   -------------------------------------------------------------------------- */
+
+.mastfoot {
+    border-top: 1px solid var(--cover-rule);
+    color: var(--cover-text-faint);
+    flex: 0 0 auto;
+    font-size: 12px;
+    padding: 22px 24px;
+    position: relative;
+}
+
+.cover-foot-inner {
+    text-align: center;
+}
+
+.cover-foot-line {
+    color: var(--cover-text-faint);
+    font-size: 12px;
+    line-height: 1.9;
+    margin: 0;
+}
+
+.mastfoot a {
+    color: var(--cover-text-muted);
+    text-decoration: none;
+}
+
+.mastfoot a:hover,
+.mastfoot a:focus {
+    color: var(--cover-text);
+    text-decoration: none;
+}
+
+.cover-foot-sep {
+    color: var(--cover-text-faint);
+    padding: 0 7px;
+}
+
+/* --------------------------------------------------------------------------
+   Forms
+   -------------------------------------------------------------------------- */
+
+/* Bootstrap's #999 placeholder only reaches 2.85:1 on white. */
+.form-control::placeholder,
+.form-control::-webkit-input-placeholder {
+    color: var(--cover-text-faint);
+    opacity: 1;
+}
+
+.form-control {
+    border-color: var(--cover-rule-strong);
+    border-radius: 6px;
+    box-shadow: none;
+    color: var(--cover-text);
+}
+
+.form-control:focus {
+    border-color: var(--cover-accent);
+    box-shadow: 0 0 0 3px rgba(44, 109, 163, 0.14);
+}
+
+/* --------------------------------------------------------------------------
+   Modals and dropdowns: the only place that keeps a shadow
+   -------------------------------------------------------------------------- */
 
 .modal-title {
-    color: #1f2328;
+    color: var(--cover-text);
+    font-size: 16px;
     font-weight: 600;
+    line-height: 1.4;
+    margin: 0;
     text-align: left;
 }
 
 .modal-body {
-    color: #1f2328;
+    color: var(--cover-text);
+    font-size: 14px;
+    text-align: left;
+}
+
+.modal-body p {
+    margin-bottom: 8px;
 }
 
 .modal-content {
-    border: 0;
-    border-radius: 8px;
-    box-shadow: 0 18px 50px rgba(0, 0, 0, 0.4);
+    border: 1px solid var(--cover-rule);
+    border-radius: var(--cover-radius-lg);
+    box-shadow: 0 16px 48px rgba(0, 0, 0, 0.12);
     text-shadow: none;
 }
 
 .modal-footer {
-    border-top-color: #e6e6e6;
+    border-top-color: var(--cover-rule);
 }
 
 .modal-header {
-    border-bottom-color: #e6e6e6;
+    border-bottom-color: var(--cover-rule);
+}
+
+.modal-backdrop.in {
+    opacity: 0.32;
+}
+
+.dropdown-menu {
+    border-color: var(--cover-rule);
+    border-radius: var(--cover-radius);
+    box-shadow: 0 8px 28px rgba(0, 0, 0, 0.1);
+    padding: 4px;
+}
+
+.dropdown-menu > li > a {
+    border-radius: 5px;
+    color: var(--cover-text);
+    padding: 7px 12px;
+}
+
+.dropdown-menu > li > a:hover,
+.dropdown-menu > li > a:focus {
+    background-color: var(--cover-hover);
+    color: var(--cover-text);
+}
+
+.dropdown-header {
+    color: var(--cover-text-faint);
+    font-size: 12px;
+    padding: 8px 12px 4px;
+}
+
+/* --------------------------------------------------------------------------
+   Bootstrap controls
+   -------------------------------------------------------------------------- */
+
+.btn {
+    border-radius: 6px;
+    text-shadow: none;
+    transition: background-color 150ms ease, border-color 150ms ease,
+        box-shadow 150ms ease, color 150ms ease;
+}
+
+.btn:focus {
+    outline: none;
+}
+
+.btn-primary {
+    background-color: var(--cover-text);
+    border-color: var(--cover-text);
+    color: var(--cover-surface);
+    font-weight: 500;
+}
+
+.btn-primary:hover,
+.btn-primary:focus,
+.btn-primary:active,
+.btn-primary.active {
+    background-color: #333;
+    border-color: #333;
+    color: var(--cover-surface);
+}
+
+.btn-default {
+    background-color: transparent;
+    border-color: var(--cover-rule-strong);
+    color: var(--cover-text);
+}
+
+.btn-default:hover,
+.btn-default:focus,
+.btn-default:active,
+.btn-default.active {
+    background-color: var(--cover-hover);
+    border-color: rgba(0, 0, 0, 0.26);
+    color: var(--cover-text);
+}
+
+/* Bootstrap's #5cb85c only reaches 2.5:1 with white text. */
+.btn-success {
+    background-color: #2f7d32;
+    border-color: #2f7d32;
+    color: #fff;
+}
+
+.btn-success:hover,
+.btn-success:focus,
+.btn-success:active,
+.btn-success.active {
+    background-color: #246428;
+    border-color: #246428;
+    color: #fff;
+}
+
+/* Bootstrap's #d9534f reaches only 3.9:1 with white text. */
+.btn-danger {
+    background-color: #b52b27;
+    border-color: #b52b27;
+    color: #fff;
+}
+
+.btn-danger:hover,
+.btn-danger:focus,
+.btn-danger:active,
+.btn-danger.active {
+    background-color: #96211e;
+    border-color: #96211e;
+    color: #fff;
+}
+
+/* Same problem on the notification badge, which is 10px text. */
+.ui-notification-badge.label-danger {
+    background-color: #b52b27;
+    color: #fff;
+}
+
+.btn-link {
+    color: var(--cover-text-muted);
+}
+
+.btn-link:hover,
+.btn-link:focus,
+.btn-link:active {
+    color: var(--cover-text);
+    text-decoration: none;
 }
 
 .btn-file {
@@ -557,7 +955,7 @@ input {
 }
 
 .btn-file input[type=file] {
-    background: white;
+    background: transparent;
     cursor: inherit;
     display: block;
     filter: alpha(opacity=0);
@@ -572,105 +970,9 @@ input {
     top: 0;
 }
 
-.btn-link,
-.btn-link:hover,
-.btn-link:focus,
-.btn-link:active {
-    color: white;
-}
-
-.screenshot {
-    border-radius: 10px;
-    box-shadow: 0 18px 44px rgba(0, 0, 0, 0.45);
-    margin: 30px auto;
-    width: 100%;
-}
-
-select {
-    color: black;
-}
-
-/* Footer locale picker */
-.mastfoot select.ui-locale {
-    background-color: transparent;
-    border: 1px solid rgba(255, 255, 255, 0.16);
-    border-radius: 6px;
-    color: rgba(255, 255, 255, 0.8);
-    font-size: 12px;
-    height: auto;
-    padding: 4px 8px;
-    text-shadow: none;
-    transition: border-color 150ms ease, color 150ms ease;
-    width: auto;
-}
-
-.mastfoot select.ui-locale option {
-    color: #1f2328;
-}
-
-.mastfoot select.ui-locale:hover,
-.mastfoot select.ui-locale:focus {
-    border-color: rgba(255, 255, 255, 0.34);
-    color: #fff;
-}
-
-/* Buttons on the dark surface */
-.btn {
-    border-radius: 6px;
-    text-shadow: none;
-    transition: background-color 150ms ease, border-color 150ms ease,
-        box-shadow 150ms ease, color 150ms ease;
-}
-
-.btn:focus {
-    box-shadow: 0 0 0 3px rgba(255, 255, 255, 0.18);
-    outline: none;
-}
-
-.btn-sm {
-    border-radius: 4px;
-}
-
-@media (max-width: 768px) {
-    span.ui-or {
-        display: block;
-    }
-    .ui-use-tags {
-        max-width: 100%;
-    }
-}
-
-/*
- * Brand-coloured provider buttons
- * bootstrap-social.css supplies the base colours; these rules only refine the
- * geometry so every login button has the same footprint.
- */
-
-.btn-mattermost {
-    background-color: #2179ec;
-    border-color: rgba(0, 0, 0, 0.2);
-    color: #fff;
-}
-
-.btn-gitlab {
-    background-color: #e35431;
-    border-color: rgba(0, 0, 0, 0.2);
-    color: #fff;
-}
-
-.btn-mattermost:hover,
-.btn-mattermost:active {
-    background-color: #105fc6;
-    border-color: rgba(0, 0, 0, 0.2);
-    color: #fff;
-}
-
-.btn-gitlab:hover,
-.btn-gitlab:active {
-    background-color: #c23b1a;
-    border-color: rgba(0, 0, 0, 0.2);
-    color: #fff;
-}
+/* --------------------------------------------------------------------------
+   Sign-in modal provider buttons
+   -------------------------------------------------------------------------- */
 
 /* add btn-login-method replaced of btn-social, to avoid ad block delete the login button */
 .btn-login-method {
@@ -712,4 +1014,202 @@ a.btn.btn-login-method > i.oauth-icon > img {
     height: 100%;
     line-height: inherit;
     width: 100%;
+}
+
+/*
+ * Brand colours are identity colours, but most of them put white text under
+ * 4.5:1 (Twitter 2.46, GitLab 3.76, Dropbox 3.80, Mastodon-blue 4.19,
+ * SoundCloud 3.21, Google 3.56). Each is darkened just enough to pass while
+ * staying recognisable. The Google button carries an inline style in
+ * shared/signin-modal.ejs, which is not this file to edit, so it is the one
+ * place that needs !important.
+ */
+
+.btn-twitter {
+    background-color: #1e7bb5;
+    border-color: rgba(0, 0, 0, 0.2);
+    color: #fff;
+}
+
+.btn-twitter:hover,
+.btn-twitter:focus,
+.btn-twitter:active {
+    background-color: #1a6fa6;
+    color: #fff;
+}
+
+.btn-gitlab {
+    background-color: #c23b1a;
+    border-color: rgba(0, 0, 0, 0.2);
+    color: #fff;
+}
+
+.btn-gitlab:hover,
+.btn-gitlab:focus,
+.btn-gitlab:active {
+    background-color: #a83317;
+    color: #fff;
+}
+
+.btn-mattermost {
+    background-color: #1a63c4;
+    border-color: rgba(0, 0, 0, 0.2);
+    color: #fff;
+}
+
+.btn-mattermost:hover,
+.btn-mattermost:focus,
+.btn-mattermost:active {
+    background-color: #1757ac;
+    color: #fff;
+}
+
+.btn-dropbox {
+    background-color: #0d6aad;
+    border-color: rgba(0, 0, 0, 0.2);
+    color: #fff;
+}
+
+.btn-dropbox:hover,
+.btn-dropbox:focus,
+.btn-dropbox:active {
+    background-color: #0b5c97;
+    color: #fff;
+}
+
+.btn-soundcloud {
+    background-color: #c94100;
+    border-color: rgba(0, 0, 0, 0.2);
+    color: #fff;
+}
+
+.btn-soundcloud:hover,
+.btn-soundcloud:focus,
+.btn-soundcloud:active {
+    background-color: #b73b00;
+    color: #fff;
+}
+
+.signin-modal a.btn[href$="/auth/google"] {
+    background-color: #1660c4 !important;
+    color: #fff !important;
+}
+
+.signin-modal a.btn[href$="/auth/google"]:hover,
+.signin-modal a.btn[href$="/auth/google"]:focus {
+    background-color: #1357af !important;
+}
+
+/* --------------------------------------------------------------------------
+   Responsive
+   -------------------------------------------------------------------------- */
+
+@media (max-width: 720px) {
+    .cover-masthead-inner {
+        flex-wrap: wrap;
+        gap: 0 12px;
+        height: auto;
+        padding: 12px 16px 0;
+    }
+
+    .masthead-brand {
+        font-size: 15px;
+        order: 1;
+        padding-bottom: 12px;
+    }
+
+    .cover-masthead-actions {
+        order: 2;
+        padding-bottom: 12px;
+    }
+
+    .cover-nav {
+        flex: 1 0 100%;
+        margin: 0 -16px;
+        order: 3;
+        padding: 0 16px;
+    }
+
+    .masthead-nav {
+        border-top: 1px solid var(--cover-rule);
+        gap: 20px;
+        padding-top: 10px;
+    }
+
+    .masthead-nav > li > a {
+        padding-bottom: 8px;
+    }
+
+    .cover-hero {
+        padding: 56px 20px 44px;
+    }
+
+    .cover-heading {
+        font-size: 34px;
+    }
+
+    .cover-lead {
+        font-size: 16px;
+        line-height: 1.6;
+        margin-bottom: 26px;
+    }
+
+    .cover-features {
+        flex-direction: column;
+        gap: 10px;
+        margin-top: 40px;
+    }
+
+    .cover-history {
+        padding: 28px 16px 56px;
+    }
+
+    .cover-section-title {
+        font-size: 19px;
+    }
+
+    .cover-toolbar-tags,
+    .cover-toolbar-search {
+        flex: 1 1 100%;
+    }
+
+    .cover-toolbar-actions {
+        margin-left: 0;
+    }
+
+    .ui-use-tags {
+        max-width: 100%;
+        width: 100%;
+    }
+
+    .list li .item {
+        padding-left: 32px;
+        padding-right: 32px;
+    }
+
+    .mastfoot {
+        padding: 18px 16px;
+    }
+}
+
+@media (max-width: 420px) {
+    .masthead-nav {
+        gap: 16px;
+    }
+
+    .cover-masthead-group > * + * {
+        margin-left: 6px;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    a,
+    .btn,
+    .cmd-feature,
+    .list li .item,
+    .ui-history-close,
+    .ui-history-pin,
+    .form-control {
+        transition: none;
+    }
 }

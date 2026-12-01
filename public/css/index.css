@@ -27,11 +27,14 @@
     /* lines */
     --cmd-border: #e6e6e6;
     --cmd-border-strong: #d3d7dc;
+    --cmd-navbar-rule: rgba(0, 0, 0, 0.07);
 
     /* text */
     --cmd-text: #1f2328;
     --cmd-text-muted: #5f6368;
-    --cmd-text-faint: #8b9197;
+    /* faint is a reading colour (gutter numbers, status bar), so it carries
+       ≥4.5:1 on both #ffffff and #fbfbfb; #8b9197 only reached 3.2:1. */
+    --cmd-text-faint: #6b7280;
 
     /* accent */
     --cmd-accent: #337ab7;
@@ -43,10 +46,18 @@
     /* neutral interaction states */
     --cmd-hover: rgba(0, 0, 0, 0.04);
     --cmd-active: rgba(0, 0, 0, 0.07);
+    --cmd-icon-hover: rgba(0, 0, 0, 0.05);
 
     /* elevation */
     --cmd-shadow-sm: 0 1px 2px rgba(27, 31, 36, 0.07);
     --cmd-shadow-md: 0 6px 20px rgba(27, 31, 36, 0.13);
+
+    /* document content: rules, quotes, code and table headers */
+    --cmd-rule: rgba(0, 0, 0, 0.08);
+    --cmd-quote-rule: rgba(0, 0, 0, 0.1);
+    --cmd-code-bg: #f6f8fa;
+    --cmd-code-inline-bg: rgba(0, 0, 0, 0.05);
+    --cmd-table-head-bg: #fafafa;
 
     /* geometry / motion */
     --cmd-radius: 4px;
@@ -62,10 +73,11 @@ body.night {
 
     --cmd-border: #43464a;
     --cmd-border-strong: #56595e;
+    --cmd-navbar-rule: rgba(0, 0, 0, 0.35);
 
     --cmd-text: #e8eaed;
     --cmd-text-muted: #b4b8bd;
-    --cmd-text-faint: #8f959b;
+    --cmd-text-faint: #9aa0a6;
 
     --cmd-accent: #57a6e0;
     --cmd-accent-strong: #85c4ed;
@@ -75,9 +87,18 @@ body.night {
 
     --cmd-hover: rgba(255, 255, 255, 0.06);
     --cmd-active: rgba(255, 255, 255, 0.1);
+    --cmd-icon-hover: rgba(255, 255, 255, 0.09);
 
     --cmd-shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.45);
     --cmd-shadow-md: 0 8px 24px rgba(0, 0, 0, 0.5);
+
+    /* document content: the dark palette is inverted, so the code surface is
+       a light veil over the page instead of a hard black block. */
+    --cmd-rule: rgba(255, 255, 255, 0.12);
+    --cmd-quote-rule: rgba(255, 255, 255, 0.18);
+    --cmd-code-bg: rgba(255, 255, 255, 0.06);
+    --cmd-code-inline-bg: rgba(255, 255, 255, 0.09);
+    --cmd-table-head-bg: rgba(255, 255, 255, 0.05);
 }
 
 /* --------------------------------------------------------------------------
@@ -166,8 +187,8 @@ body.night ::-webkit-scrollbar-thumb:hover {
     background-color: #fbfbfb;
     background-color: var(--cmd-surface, #fbfbfb);
     border: 0;
-    border-bottom: 1px solid #e6e6e6;
-    border-bottom-color: var(--cmd-border, #e6e6e6);
+    border-bottom: 1px solid rgba(0, 0, 0, 0.07);
+    border-bottom-color: var(--cmd-navbar-rule, rgba(0, 0, 0, 0.07));
     box-shadow: 0 1px 2px rgba(27, 31, 36, 0.07);
     box-shadow: var(--cmd-shadow-sm, 0 1px 2px rgba(27, 31, 36, 0.07));
     min-height: 50px;
@@ -313,12 +334,24 @@ body.night ::-webkit-scrollbar-thumb:hover {
 /* Icon-only buttons in the navbar (help, upload image) */
 .navbar .btn-link.btn-file,
 .navbar .cmd-icon-btn {
-    border-radius: 4px;
-    border-radius: var(--cmd-radius, 4px);
+    border: 0;
+    border-radius: 6px;
     line-height: 20px;
     padding: 5px 8px;
     transition: background-color var(--cmd-transition, 150ms ease),
         color var(--cmd-transition, 150ms ease);
+}
+
+/* Hover on the icon buttons is a soft grey fill, no ring and no border. */
+.navbar .btn-link.btn-file:hover,
+.navbar .btn-link.btn-file:focus,
+.navbar .cmd-icon-btn:hover,
+.navbar .cmd-icon-btn:focus {
+    background-color: rgba(0, 0, 0, 0.05);
+    background-color: var(--cmd-icon-hover, rgba(0, 0, 0, 0.05));
+    border-color: transparent;
+    box-shadow: none;
+    text-decoration: none;
 }
 
 /* Divider between the view switcher and the night toggle */
@@ -338,8 +371,8 @@ body.night ::-webkit-scrollbar-thumb:hover {
 /* Inline spacer kept in the markup for the small-screen layout */
 .cmd-navbar-spacer {
     margin-top: 17px;
-    color: #8b9197;
-    color: var(--cmd-text-faint, #8b9197);
+    color: #6b7280;
+    color: var(--cmd-text-faint, #6b7280);
 }
 
 .navbar-form.cmd-navbar-tools,
@@ -503,14 +536,14 @@ body.night ::-webkit-scrollbar-thumb:hover {
 
 .dropdown-menu > .disabled > a,
 .dropdown-menu > .disabled > a:hover {
-    color: #8b9197;
-    color: var(--cmd-text-faint, #8b9197);
+    color: #6b7280;
+    color: var(--cmd-text-faint, #6b7280);
 }
 
 .dropdown-menu > li > a > .fa,
 .dropdown-menu > li > a > .fa-fw {
-    color: #8b9197;
-    color: var(--cmd-text-faint, #8b9197);
+    color: #6b7280;
+    color: var(--cmd-text-faint, #6b7280);
     transition: color var(--cmd-transition, 150ms ease);
 }
 
@@ -520,8 +553,8 @@ body.night ::-webkit-scrollbar-thumb:hover {
 }
 
 .dropdown-header {
-    color: #8b9197;
-    color: var(--cmd-text-faint, #8b9197);
+    color: #6b7280;
+    color: var(--cmd-text-faint, #6b7280);
     font-size: 11px;
     font-weight: 600;
     letter-spacing: 0.07em;
@@ -707,17 +740,35 @@ body.night ::-webkit-scrollbar-thumb:hover {
 }
 
 .ui-edit-area .ui-resizable-handle.ui-resizable-e {
-    background-color: #f5f6f8;
-    background-color: var(--cmd-surface-sunken, #f5f6f8);
-    box-shadow: inset -1px 0 0 #e6e6e6, 1px 0 8px rgba(27, 31, 36, 0.06);
+    background-color: transparent;
+    background-image: none;
+    box-shadow: none;
     cursor: col-resize;
-    right: -9px;
+    right: -5px;
     transition: background-color var(--cmd-transition, 150ms ease);
-    width: 9px;
+    width: 5px;
+}
+
+/* The split divider is invisible until hovered; the hairline is drawn with a
+   pseudo element so it does not eat into the 5px drag target. */
+.ui-edit-area .ui-resizable-handle.ui-resizable-e::after {
+    background-color: transparent;
+    bottom: 0;
+    content: '';
+    left: 2px;
+    position: absolute;
+    top: 0;
+    transition: background-color var(--cmd-transition, 150ms ease);
+    width: 1px;
 }
 
 .ui-edit-area .ui-resizable-handle.ui-resizable-e:hover {
-    background-color: rgba(51, 122, 183, 0.16);
+    background-color: transparent;
+}
+
+.ui-edit-area .ui-resizable-handle.ui-resizable-e:hover::after {
+    background-color: #337ab7;
+    background-color: var(--cmd-accent, #337ab7);
 }
 
 .ui-edit-area .ui-sync-toggle {
@@ -763,6 +814,41 @@ body.night ::-webkit-scrollbar-thumb:hover {
     }
 }
 
+/* The info bar lives in extra.css, which loads after this sheet, so the
+   overrides below carry an extra class to outrank it. */
+.ui-view-area .ui-infobar {
+    color: #6b7280;
+    color: var(--cmd-text-faint, #6b7280);
+    padding-bottom: 6px;
+    padding-top: 6px;
+}
+
+.night .ui-view-area .ui-infobar {
+    color: #9aa0a6;
+    color: var(--cmd-text-faint, #9aa0a6);
+}
+
+.ui-view-area .ui-permission-label {
+    background-color: rgba(0, 0, 0, 0.04);
+    background-color: var(--cmd-hover, rgba(0, 0, 0, 0.04));
+    border: 0;
+    border-radius: 999px;
+    /* the tint behind the label lifts the surface, so the label takes the
+       muted text colour instead of the faint one to keep 4.5:1. */
+    color: #5f6368;
+    color: var(--cmd-text-muted, #5f6368);
+    font-size: 11px;
+    line-height: 1.6;
+    padding: 2px 8px;
+}
+
+.night .ui-view-area .ui-permission-label {
+    background-color: rgba(255, 255, 255, 0.06);
+    background-color: var(--cmd-hover, rgba(255, 255, 255, 0.06));
+    color: #b4b8bd;
+    color: var(--cmd-text-muted, #b4b8bd);
+}
+
 .ui-scrollable {
     height: 100%;
     overflow-x: hidden;
@@ -788,12 +874,17 @@ body.night ::-webkit-scrollbar-thumb:hover {
 }
 
 .night .ui-edit-area .ui-resizable-handle.ui-resizable-e {
-    background: #3c3c3c;
-    box-shadow: inset -1px 0 0 #4a4a4a, 1px 0 8px rgba(0, 0, 0, 0.3);
+    background-color: transparent;
+    box-shadow: none;
 }
 
 .night .ui-edit-area .ui-resizable-handle.ui-resizable-e:hover {
-    background: rgba(87, 166, 224, 0.28);
+    background-color: transparent;
+}
+
+.night .ui-edit-area .ui-resizable-handle.ui-resizable-e:hover::after {
+    background-color: #57a6e0;
+    background-color: var(--cmd-accent, #57a6e0);
 }
 
 .night .ui-edit-area .ui-sync-toggle {
@@ -844,8 +935,8 @@ body.night ::-webkit-scrollbar-thumb:hover {
 }
 
 .CodeMirror-placeholder {
-    color: #8b9197 !important;
-    color: var(--cmd-text-faint, #8b9197) !important;
+    color: #6b7280 !important;
+    color: var(--cmd-text-faint, #6b7280) !important;
 }
 
 .CodeMirror-scroll {
@@ -854,18 +945,16 @@ body.night ::-webkit-scrollbar-thumb:hover {
 }
 
 .CodeMirror-gutters {
-    background-color: #fbfbfb;
-    background-color: var(--cmd-surface, #fbfbfb);
-    border-right: 1px solid #e6e6e6;
-    border-right-color: var(--cmd-border, #e6e6e6);
+    background-color: transparent;
+    border-right: 0;
 }
 
 .CodeMirror-linenumber {
-    color: #8b9197;
-    color: var(--cmd-text-faint, #8b9197);
+    color: #6b7280;
+    color: var(--cmd-text-faint, #6b7280);
     min-width: 1.5em;
     text-align: right;
-    font-size: 13px;
+    font-size: 12px;
 }
 
 .CodeMirror-gutter-elt {
@@ -877,12 +966,17 @@ body.night ::-webkit-scrollbar-thumb:hover {
 }
 
 .CodeMirror-lines {
-    padding: 8px 0;
+    padding: 8px 0 8px 12px;
 }
 
 .CodeMirror pre.CodeMirror-line,
 .CodeMirror pre.CodeMirror-line-like {
     padding: 0 8px;
+}
+
+.CodeMirror-cursor {
+    border-left: 1px solid #337ab7;
+    border-left-color: var(--cmd-accent, #337ab7);
 }
 
 .CodeMirror-selected {
@@ -988,16 +1082,18 @@ body.night .CodeMirror.cm-s-default {
 }
 
 body.night .CodeMirror.cm-s-default .CodeMirror-gutters {
-    background-color: #2b2d2f;
-    border-right: 1px solid #3d4043;
+    background-color: transparent;
+    border-right: 0;
 }
 
 body.night .CodeMirror.cm-s-default .CodeMirror-linenumber {
-    color: #71777d;
+    color: #9aa0a6;
+    color: var(--cmd-text-faint, #9aa0a6);
 }
 
 body.night .CodeMirror.cm-s-default .CodeMirror-cursor {
-    border-left-color: #e8eaed;
+    border-left-color: #85c4ed;
+    border-left-color: var(--cmd-accent, #85c4ed);
 }
 
 body.night .CodeMirror.cm-s-default .CodeMirror-selected {
@@ -1105,8 +1201,8 @@ body.night .CodeMirror-scrollbar-filler {
 
 div[contenteditable]:empty:not(:focus):before {
     content: attr(data-ph);
-    color: #8b9197;
-    color: var(--cmd-text-faint, #8b9197);
+    color: #6b7280;
+    color: var(--cmd-text-faint, #6b7280);
 }
 
 .cm-trailing-space-a:before,
@@ -1229,8 +1325,8 @@ div[contenteditable]:empty:not(:focus):before {
 }
 
 .status-bar .status-file {
-    color: #8b9197;
-    color: var(--cmd-text-faint, #8b9197);
+    color: #6b7280;
+    color: var(--cmd-text-faint, #6b7280);
 }
 
 .status-bar .status-indicators {

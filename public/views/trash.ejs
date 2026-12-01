@@ -3,51 +3,58 @@
 
 <head>
     <%- include('index/head') %>
+    <link rel="stylesheet" href="<%- serverURL %>/css/pages.css">
 </head>
 
-<body>
-    <%- include('index/header') %>
+<body class="ui-static-page">
+    <nav class="ui-static-nav">
+        <a class="ui-static-nav-brand" href="<%- serverURL %>/"><i class="fa fa-file-text" aria-hidden="true"></i>CodiMD-Rev</a>
+        <a class="ui-static-nav-link" href="<%- serverURL %>/"><i class="fa fa-arrow-left" aria-hidden="true"></i> <%= __('Back to home') %></a>
+    </nav>
 
-    <div class="container" style="margin-top: 80px; max-width: 900px;">
-        <h2><i class="fa fa-trash"></i> <%= __('Trash') %></h2>
-        <p class="text-muted"><%= __('Deleted notes can be restored here.') %></p>
+    <main class="ui-static-main">
+        <div class="ui-static-card">
+            <h1 class="ui-static-title"><%= __('Trash') %></h1>
+            <p class="ui-static-subtitle"><%= __('Deleted notes can be restored here.') %></p>
 
-        <% if (!notes.length) { %>
-        <p class="text-muted"><%= __('Trash is empty') %></p>
-        <% } else { %>
-        <table class="table table-hover">
-            <thead>
-                <tr>
-                    <th><%= __('Title') %></th>
-                    <th style="width: 200px;"><%= __('Deleted at') %></th>
-                    <th style="width: 220px;"></th>
-                </tr>
-            </thead>
-            <tbody>
-                <% notes.forEach(function (note) { %>
-                <tr>
-                    <td><%= note.title || __('Untitled') %></td>
-                    <td><%= note.deletedAt %></td>
-                    <td class="text-right">
-                        <form method="post" action="<%- serverURL %>/trash/<%- encodeURIComponent(note.urlId) %>/restore" style="display: inline;">
-                            <input type="hidden" name="_csrf" value="<%- csrfToken %>">
-                            <button type="submit" class="btn btn-sm btn-primary"><i class="fa fa-undo"></i> <%= __('Restore') %></button>
-                        </form>
-                        <form method="post" action="<%- serverURL %>/trash/<%- encodeURIComponent(note.urlId) %>/delete" style="display: inline;" onsubmit="return confirm('<%= __('Delete permanently?') %>');">
-                            <input type="hidden" name="_csrf" value="<%- csrfToken %>">
-                            <button type="submit" class="btn btn-sm btn-danger"><i class="fa fa-times"></i> <%= __('Delete') %></button>
-                        </form>
-                    </td>
-                </tr>
-                <% }) %>
-            </tbody>
-        </table>
-        <% } %>
+            <% if (!notes.length) { %>
+            <p class="ui-static-empty"><%= __('Trash is empty') %></p>
+            <% } else { %>
+            <table class="ui-static-table">
+                <thead>
+                    <tr>
+                        <th><%= __('Title') %></th>
+                        <th style="width: 170px;"><%= __('Deleted at') %></th>
+                        <th style="width: 210px;"></th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <% notes.forEach(function (note) { %>
+                    <tr>
+                        <td><%= note.title || __('Untitled') %></td>
+                        <td class="ui-static-table-cell-time"><%= note.deletedAt %></td>
+                        <td class="ui-static-table-cell-actions">
+                            <form method="post" action="<%- serverURL %>/trash/<%- encodeURIComponent(note.urlId) %>/restore" style="display: inline;">
+                                <input type="hidden" name="_csrf" value="<%- csrfToken %>">
+                                <button type="submit" class="ui-static-btn is-primary"><i class="fa fa-undo" aria-hidden="true"></i><%= __('Restore') %></button>
+                            </form>
+                            <form method="post" action="<%- serverURL %>/trash/<%- encodeURIComponent(note.urlId) %>/delete" style="display: inline;" onsubmit="return confirm('<%= __('Delete permanently?') %>');">
+                                <input type="hidden" name="_csrf" value="<%- csrfToken %>">
+                                <button type="submit" class="ui-static-btn is-danger"><i class="fa fa-times" aria-hidden="true"></i><%= __('Delete') %></button>
+                            </form>
+                        </td>
+                    </tr>
+                    <% }) %>
+                </tbody>
+            </table>
+            <% } %>
+        </div>
+    </main>
 
-        <a href="<%- serverURL %>/" class="btn btn-default"><i class="fa fa-arrow-left"></i> <%= __('Back to home') %></a>
-    </div>
+    <footer class="ui-static-footer">
+        <%- __('Powered by %s', '<a href="https://github.com/hackmdio/codimd" target="_blank" rel="noopener">CodiMD</a>, forked as <a href="https://github.com/Yesec/codimd-rev" target="_blank" rel="noopener">CodiMD-Rev</a>') %>
+    </footer>
 
-    <%- include('index/footer') %>
     <%- include('index/foot') %>
 </body>
 

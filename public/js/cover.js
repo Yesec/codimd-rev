@@ -47,15 +47,12 @@ const options = {
           <span class="id" style="display:none;"></span>
           <a href="#">
             <div class="item">
-              <div class="ui-history-pin fa fa-thumb-tack fa-fw"></div>
-              <div class="ui-history-close fa fa-close fa-fw" data-toggle="modal" data-target=".delete-history-modal"></div>
+              <span class="ui-history-pin fa fa-thumb-tack fa-fw"></span>
+              <span class="ui-history-close fa fa-close fa-fw" data-toggle="modal" data-target=".delete-history-modal"></span>
               <div class="content">
-                <h4 class="text"></h4>
-                <p>
-                  <i><i class="fa fa-clock-o"></i> visited </i><i class="fromNow"></i>
-                  <br>
-                  <i class="timestamp" style="display:none;"></i>
-                  <i class="time"></i>
+                <p class="text"></p>
+                <p class="meta">
+                  <i class="fa fa-clock-o fa-fw"></i><span class="fromNow"></span><span class="meta-sep">·</span><span class="time"></span><span class="timestamp" style="display:none;"></span>
                 </p>
                 <p class="tags"></p>
               </div>

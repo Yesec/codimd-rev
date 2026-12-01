@@ -279,3 +279,44 @@ Docker Compose 真实验证过（本机 Docker 29.9.3）：
 - 后端：`lib/models/comment.js`、`lib/models/mention.js`、`lib/comment/index.js`、`lib/comment/parseMentions.js`
 - 前端：`public/js/lib/comment.js`、`public/js/lib/notifications.js`、`public/css/comment.css`、`public/css/notifications.css`
 - 测试：`test/comment-mentions.js`（18 个用例，只测纯函数）
+
+## 21. 视觉重构：现代极简（2026-12-01）
+
+### 首页
+
+- 深色径向渐变背景改成中性浅色（`#fafafa`），去掉所有渐变和光晕。
+- 删掉那块假的编辑器演示区（CodeMirror 外壳 + PlantUML/Vega 假数据），换成三张功能卡片：图标与文字同行，不用图标底块。
+- 顶部导航收窄到 56px，一条 1px 分隔线；品牌 + 简介/历史两个 Tab 排一行。
+- 主标题 42px、字重 650，副标题 18px，两个按钮（实心黑 / 描边）。
+- 页脚只保留归属说明和源码链接，删掉语言选择、社交图标。
+
+### 笔记页
+
+- 顶栏与正文之间加 1px 分隔线，图标按钮的 hover 改成 6px 圆角淡灰填充。
+- 编辑区与预览区之间的拖拽条从 9px 深灰改成 5px 透明，只在 hover 时显示 1px 强调色竖线。
+- 正文 `font-size: 16px`、`line-height: 1.75`；标题阶梯 30/24/19，字重 650。
+- 代码块背景 `#f6f8fa`、圆角 6px、无左侧色条；行内代码淡灰底。
+- 引用块去掉背景色，只保留 3px 左边框。
+- 表格加外边框和表头底色，单元格 padding 8px 12px。
+- 权限标签做成 pill；信息条字号 12px、颜色降到 faint。
+
+### 回收站
+
+- 从「深色背景上一个孤立白盒子」改成完整的静态页：细导航条 + 白色卡片 + 表格 + 页脚。
+- 删除时间从原始 `Date` 字符串改成 `YYYY-MM-DD HH:mm`。
+- 表格用 `table-layout: fixed`，圆角画在四个角单元格上（`overflow: hidden` 在 table 上不可靠）。
+- 新增 `public/css/pages.css` 供静态页复用。
+
+### 可访问性与反 AI 味
+
+按 `impeccable` 检测器（`npx impeccable detect`）的口径整改：
+
+- `--cmd-text-faint` 从 `#8b9197`（白底 3.2:1）改成 `#6b7280`（4.83:1 / 浅灰底 4.67:1），暗色模式 `#9aa0a6`（4.78:1）。
+- 修掉编辑器状态栏「长度 N」硬编码 `color: white` 导致在浅色状态栏上完全看不见（1.0:1）的问题——改成清空内联颜色，由样式表决定。
+- 首页登录按钮从 `#5cb85c`（2.48:1）改成深色底白字（18.88:1）；`btn-success` 覆盖成 `#2f7d32`（5.12:1）。
+- 登录弹窗里 Twitter / GitLab / Dropbox / Mattermost / SoundCloud / Google 各按钮的品牌色都压暗到 4.5:1 以上，保留品牌辨识度。
+- 通知徽标 `#d9534f`（3.96:1）改 `#b52b27`（6.29:1）。
+- 删掉标题跳级（H1 → H4、H4 → H6），功能卡标题改成 `<span>`。
+- 无径向渐变、无渐变文字、无图标底块、无 hero 眉标、无嵌套卡片；字体栈改成系统字体，不用 Inter。
+
+整改后 `npx impeccable detect` 对首页和笔记页均返回 `[]`。

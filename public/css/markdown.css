@@ -241,8 +241,8 @@
     color: #24292f;
     color: var(--cmd-text, #24292f);
     font-size: 16px;
-    letter-spacing: 0.005em;
-    line-height: 1.72;
+    letter-spacing: 0.01em;
+    line-height: 1.75;
     margin-left: auto;
     margin-right: auto;
 }
@@ -283,7 +283,7 @@
    -------------------------------------------------------------------------- */
 
 .markdown-body p {
-    margin: 0 0 1.05em;
+    margin: 0 0 1.1em;
 }
 
 .markdown-body h1,
@@ -292,30 +292,29 @@
 .markdown-body h4,
 .markdown-body h5,
 .markdown-body h6 {
-    font-weight: 600;
+    font-weight: 650;
     letter-spacing: -0.004em;
     line-height: 1.32;
-    margin-top: 1.7em;
-    margin-bottom: 0.65em;
+    margin: 1.6em 0 0.6em;
 }
 
 .markdown-body h1 {
     border-bottom: 1px solid #e6e6e6;
     border-bottom-color: var(--cmd-border, #e6e6e6);
-    font-size: 1.85em;
-    margin-top: 1.35em;
+    font-size: 30px;
+    margin-top: 0;
     padding-bottom: 0.32em;
 }
 
 .markdown-body h2 {
     border-bottom: 1px solid #ececec;
     border-bottom-color: var(--cmd-border, #ececec);
-    font-size: 1.45em;
+    font-size: 24px;
     padding-bottom: 0.28em;
 }
 
 .markdown-body h3 {
-    font-size: 1.22em;
+    font-size: 19px;
 }
 
 .markdown-body h4 {
@@ -331,8 +330,8 @@
 }
 
 .markdown-body h6 {
-    color: #8b9197;
-    color: var(--cmd-text-faint, #8b9197);
+    color: #6b7280;
+    color: var(--cmd-text-faint, #6b7280);
     font-size: 0.86em;
 }
 
@@ -346,7 +345,8 @@
 }
 
 .night .markdown-body h6 {
-    color: #8f959b;
+    color: #9aa0a6;
+    color: var(--cmd-text-faint, #9aa0a6);
 }
 
 /* --------------------------------------------------------------------------
@@ -369,12 +369,13 @@
 }
 
 .markdown-body li::marker {
-    color: #8b9197;
-    color: var(--cmd-text-faint, #8b9197);
+    color: #6b7280;
+    color: var(--cmd-text-faint, #6b7280);
 }
 
 .night .markdown-body li::marker {
-    color: #8f959b;
+    color: #9aa0a6;
+    color: var(--cmd-text-faint, #9aa0a6);
 }
 
 /* --------------------------------------------------------------------------
@@ -382,11 +383,12 @@
    -------------------------------------------------------------------------- */
 
 .markdown-body blockquote {
-    background-color: #f8f9fa;
-    background-color: var(--cmd-surface-sunken, #f8f9fa);
+    background-color: transparent;
     border-left: 3px solid #d6d9dd;
-    border-left-color: var(--cmd-border-strong, #d6d9dd);
-    border-radius: 0 4px 4px 0;
+    border-left-color: var(--cmd-quote-rule, #d6d9dd);
+    /* no radius: the fill is gone, so the rounded right corners drew nothing,
+       and a left rule on a rounded box reads as a side-tab accent. */
+    border-radius: 0;
     color: #5f6368;
     color: var(--cmd-text-muted, #5f6368);
     margin: 0 0 1.05em;
@@ -398,7 +400,7 @@
 }
 
 .night .markdown-body blockquote {
-    background-color: rgba(255, 255, 255, 0.045);
+    background-color: transparent;
     border-left-color: rgba(255, 255, 255, 0.22);
     color: #b4b8bd;
 }
@@ -408,7 +410,10 @@
    -------------------------------------------------------------------------- */
 
 .markdown-body table {
+    border: 1px solid #e6e6e6;
+    border-color: var(--cmd-border, #e6e6e6);
     border-collapse: collapse;
+    border-radius: 6px;
     border-spacing: 0;
     display: block;
     font-size: 0.95em;
@@ -418,8 +423,8 @@
 }
 
 .markdown-body table th {
-    background-color: #f6f7f9;
-    background-color: var(--cmd-surface-sunken, #f6f7f9);
+    background-color: #fafafa;
+    background-color: var(--cmd-table-head-bg, #fafafa);
     font-weight: 600;
 }
 
@@ -427,7 +432,29 @@
 .markdown-body table td {
     border: 1px solid #e6e6e6;
     border-color: var(--cmd-border, #e6e6e6);
-    padding: 7px 13px;
+    padding: 8px 12px;
+}
+
+/* `overflow: hidden` on a `display: block` table is not a dependable clip, so
+   the four exposed corners are rounded on the first and last cell directly. */
+.markdown-body table tr:first-child th:first-child,
+.markdown-body table tr:first-child td:first-child {
+    border-top-left-radius: 6px;
+}
+
+.markdown-body table tr:first-child th:last-child,
+.markdown-body table tr:first-child td:last-child {
+    border-top-right-radius: 6px;
+}
+
+.markdown-body table tr:last-child th:first-child,
+.markdown-body table tr:last-child td:first-child {
+    border-bottom-left-radius: 6px;
+}
+
+.markdown-body table tr:last-child th:last-child,
+.markdown-body table tr:last-child td:last-child {
+    border-bottom-right-radius: 6px;
 }
 
 .markdown-body table tr {
@@ -465,11 +492,12 @@
 .markdown-body code,
 .markdown-body tt {
     background-color: rgba(27, 31, 36, 0.06);
-    border: 1px solid rgba(27, 31, 36, 0.06);
+    background-color: var(--cmd-code-inline-bg, rgba(27, 31, 36, 0.06));
+    border: 0;
     border-radius: 4px;
     color: inherit;
-    font-size: 0.875em;
-    padding: 0.14em 0.4em;
+    font-size: 0.9em;
+    padding: 1px 5px;
 }
 
 /* github-extract pads inline code with two non-breaking spaces; with real
@@ -484,8 +512,9 @@
 
 .night .markdown-body code,
 .night .markdown-body tt {
-    background-color: rgba(255, 255, 255, 0.1);
-    border-color: rgba(255, 255, 255, 0.08);
+    background-color: rgba(255, 255, 255, 0.09);
+    background-color: var(--cmd-code-inline-bg, rgba(255, 255, 255, 0.09));
+    border-color: transparent;
     color: #e8eaed;
 }
 
@@ -493,13 +522,22 @@
 .markdown-body .highlight pre {
     /* github-extract pins `border: inherit !important` on pre to undo the
        Bootstrap frame, so the hairline is drawn with an inset shadow. */
+    background-color: #f6f8fa;
+    background-color: var(--cmd-code-bg, #f6f8fa);
     border-radius: 6px;
+    border-radius: var(--cmd-radius-lg, 6px);
     box-shadow: inset 0 0 0 1px #e6e6e6;
     box-shadow: inset 0 0 0 1px var(--cmd-border, #e6e6e6);
     font-size: 0.86em;
     line-height: 1.6;
     padding: 14px 16px;
     scrollbar-width: thin;
+}
+
+/* highlight.js ships `pre code.hljs { padding: 1em }` in the last stylesheet,
+   which would stack on top of the block padding above. */
+.markdown-body pre code.hljs {
+    padding: 0;
 }
 
 .markdown-body pre code,
@@ -550,9 +588,9 @@
     background: none;
     border: 0;
     border-top: 1px solid #e6e6e6;
-    border-top-color: var(--cmd-border, #e6e6e6);
+    border-top-color: var(--cmd-rule, #e6e6e6);
     height: 0;
-    margin: 2.2em 0;
+    margin: 2em 0;
 }
 
 .night .markdown-body hr {
