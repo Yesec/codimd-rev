@@ -225,3 +225,19 @@ Docker Compose 真实验证过（本机 Docker 29.9.3）：
 - 笔记页 `<title>` 规则改为 `笔记标题 - CodiMD-Rev`，空标题为 `CodiMD-Rev - Collaborative markdown notes`。
 - PDF 导出的默认文档名与 PDF 元信息标题同步改为 `CodiMD-Rev`。
 - 首页页脚保留上游归属：`Powered by CodiMD, forked as CodiMD-Rev`，并在首尾都链到对应的 GitHub 仓库。
+
+## 18. 协作体验（2026-12-01）
+
+- **远端选区**：光标同步增加 `anchor`，协作者选中文字时本地会画出对应底色块，离开或失焦时清除。
+- **只读原因提示**：编辑区上方新增一条信息条，按 `editable` / `limited` / `locked` / `private` / `protected` 分别说明为什么不能编辑；权限改变时同步更新。
+- **断线与重连提示**：连接断开时显示黄色横幅「连接已断开，正在重连…内容会先保存在本地」，恢复后显示绿色「已重新连接，改动已同步」并在 4 秒后回到只读提示（如果有）。
+- **修订历史显示作者**：`Revisions` 表里本来就有 `authorship`，之前没有传出来。现在版本列表会显示参与者名称，多个作者以逗号分隔。`lib/revisionAuthors.js` 负责把 `[userId, start, end, ...]` 元组收敛成用户列表，附带 4 个单元测试。
+
+## 19. 顶部导航弹性下划线（2026-12-01）
+
+- 首页 `.masthead-nav` 和笔记页 `.cmd-navbar` 的菜单项下面都加了一条横线，鼠标滑过时横线平滑移动过去，离开导航后回到当前激活项。
+- 横线是独立元素（`<span class="cmd-underline">`），原有 `<li>` / `<a>` 的背景、内边距、圆角、hover 效果都没有改动。
+- 首页原本 `.active > a` 上的静态 `border-bottom` 在装饰生效时置为透明，否则会和滑动横线叠成两条。
+- 编辑器工具栏那组 `<ul>`（装的是按钮不是菜单项）不参与，保持原样。
+- 200ms 过渡，`prefers-reduced-motion: reduce` 下关闭；宽度小于 768px 时笔记页横线隐藏（导航已折叠）。
+- 实现放在 `public/js/lib/navbar-underline.js` 和 `public/css/navbar-underline.css`，两套页面各自 require 一次。

@@ -1,0 +1,110 @@
+/*
+ * Sliding underline for the top navigation bars
+ *
+ * The line itself is added by public/js/lib/navbar-underline.js, which inserts
+ * one <span class="cmd-underline"> into every decorated <ul> and moves it with
+ * translateX()/width. This file only owns how the line looks and how it moves,
+ * so the existing <li> / <a> rules in cover.css and index.css keep working
+ * untouched.
+ *
+ * The host keeps its layout: `position: relative` is the only property that is
+ * added, and the line is absolutely positioned, so it never takes part in the
+ * flow of the bar.
+ */
+
+.cmd-underline-host {
+    position: relative;
+}
+
+.cmd-underline {
+    position: absolute;
+    left: 0;
+    bottom: 0;
+    width: 0;
+    height: 2px;
+    border-radius: 2px;
+    background-color: var(--cmd-accent, #337ab7);
+    opacity: 1;
+    pointer-events: none;
+    transform: translateX(0);
+    transition: none;
+    will-change: transform, width;
+    z-index: 0;
+}
+
+/* The transition is enabled only after the first placement, otherwise the line
+   would animate in from the left edge of the bar on page load. */
+.cmd-underline-ready {
+    transition:
+        transform 200ms cubic-bezier(0.4, 0, 0.2, 1),
+        width 200ms cubic-bezier(0.4, 0, 0.2, 1),
+        opacity 160ms cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+/* No active item to fall back to: hide the line instead of parking it at x=0. */
+.cmd-underline-hidden {
+    opacity: 0;
+}
+
+/* --------------------------------------------------------------------------
+   Cover / landing page (dark masthead)
+   -------------------------------------------------------------------------- */
+
+/*
+ * cover.css paints a static 2px border under the active item. Once the sliding
+ * line is in place that border would show as a second, immobile line, so it is
+ * dropped while the list is decorated. The line itself already sits on the same
+ * pixels.
+ */
+.masthead-nav.cmd-underline-host > li > a,
+.masthead-nav.cmd-underline-host > li > a:hover,
+.masthead-nav.cmd-underline-host > li > a:focus,
+.masthead-nav.cmd-underline-host > .active > a,
+.masthead-nav.cmd-underline-host > .active > a:hover,
+.masthead-nav.cmd-underline-host > .active > a:focus {
+    border-bottom-color: transparent;
+}
+
+.masthead-nav .cmd-underline {
+    background-color: rgba(255, 255, 255, 0.85);
+}
+
+/* --------------------------------------------------------------------------
+   Note page (light Bootstrap navbar)
+   -------------------------------------------------------------------------- */
+
+/*
+ * The tools bar (.cmd-navbar-tools) holds buttons, not <li> elements, so it has
+ * no items and the script hides the line there. The other two bars get a line.
+ *
+ * .navbar-default .navbar-nav > li > a has 5px of bottom padding, so the link
+ * box ends 5px below the text. An absolutely positioned box is placed by its
+ * margin box, which lets margin-bottom lift the line into that padding: 3px
+ * puts it 2px under the label.
+ */
+.navbar-default .cmd-underline {
+    background-color: var(--cmd-accent, #337ab7);
+    margin-bottom: 3px;
+}
+
+/* --------------------------------------------------------------------------
+   Reduced motion and collapsed navigation
+   -------------------------------------------------------------------------- */
+
+@media (prefers-reduced-motion: reduce) {
+    .cmd-underline,
+    .cmd-underline-ready {
+        transition: none;
+    }
+}
+
+/*
+ * Below 768px Bootstrap collapses .navbar-collapse into a dropdown menu, where a
+ * horizontal line makes no sense. .masthead-nav is not part of that collapse and
+ * keeps its line.
+ */
+@media (max-width: 767px) {
+    .cmd-navbar .cmd-underline {
+        display: none;
+    }
+}

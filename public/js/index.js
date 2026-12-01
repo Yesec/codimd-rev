@@ -83,6 +83,7 @@ import getUIElements from './lib/editor/ui-elements'
 import { emojifyImageDir } from './lib/editor/constants'
 import modeType from './lib/modeType'
 import appState from './lib/appState'
+import { initNavbarUnderline } from './lib/navbar-underline'
 
 // relative timestamps follow the page language (moment ships all locales)
 if (typeof moment !== 'undefined' && document.documentElement.lang) {
@@ -95,6 +96,7 @@ require('../css/index.css')
 require('../css/extra.css')
 require('../css/toc.css')
 require('../css/slash-menu.css')
+require('../css/navbar-underline.css')
 require('../css/slide-preview.css')
 require('../css/site.css')
 require('spin.js/spin.css')
@@ -489,6 +491,8 @@ $(document).ready(function () {
   })
   bindTocResizer()
   bindTocKeyboard()
+  // sliding underline under the top navbar items
+  initNavbarUnderline('.cmd-navbar .navbar-nav')
   $(document).on('click', '.ui-heading-anchor', function (event) {
     event.preventDefault()
     event.stopPropagation()
@@ -1101,6 +1105,85 @@ ui.area.view.on('scroll.tocactive', updateTocActive)
 $(window).on('scroll.tocactive', updateTocActive)
 $(window).on('scroll.toclayout', updateTocLayoutOnScroll)
 
+// ---------------------------------------------------------------------------
+// presence banner: tells the user why editing is not possible, and what the
+// connection is doing, instead of leaving only a tiny status dot in the navbar
+// ---------------------------------------------------------------------------
+
+var presenceBannerTimer = null
+
+function uiText (zh, en) {
+  return isChineseUI() ? zh : en
+}
+
+// only clear the banner when it currently shows the requested kind; a temporary
+// message (offline / reconnected) must survive an unrelated state refresh
+function hidePresenceBanner (kind) {
+  var banner = $('#ui-presence-banner')
+  if (!banner.length) { return }
+  if (kind && !banner.hasClass(kind)) { return }
+  banner.removeClass('is-visible is-offline is-reconnected is-readonly')
+  banner.text('')
+  window.clearTimeout(presenceBannerTimer)
+  presenceBannerTimer = null
+}
+
+function showPresenceBanner (kind, html, autoHideMs, onHide) {
+  var banner = $('#ui-presence-banner')
+  if (!banner.length) { return }
+  banner.removeClass('is-offline is-reconnected is-readonly').addClass('is-visible ' + kind)
+  banner.html(html)
+  window.clearTimeout(presenceBannerTimer)
+  presenceBannerTimer = null
+  if (autoHideMs) {
+    presenceBannerTimer = window.setTimeout(function () {
+      var banner = $('#ui-presence-banner')
+      if (banner.hasClass(kind)) { hidePresenceBanner(kind) }
+      if (typeof onHide === 'function') { onHide() }
+    }, autoHideMs)
+  }
+}
+
+function showOfflineBanner () {
+  showPresenceBanner('is-offline',
+    '<i class="fa fa-plug"></i>' +
+    uiText('连接已断开，正在重连…内容会先保存在本地', 'Connection lost, reconnecting… your edits are kept locally'))
+}
+
+function showReconnectedBanner () {
+  // the reconnect message is temporary; fall back to whatever the note needs next
+  showPresenceBanner('is-reconnected',
+    '<i class="fa fa-check"></i>' + uiText('已重新连接，改动已同步', 'Reconnected, your changes are synced'),
+    4000, showReadOnlyBanner)
+}
+
+// explain why the editor is read-only; permissions are the only reason here
+function showReadOnlyBanner () {
+  if (!permission) { return }
+  if (havePermission()) {
+    hidePresenceBanner('is-readonly')
+    return
+  }
+  var message
+  switch (permission) {
+    case 'editable':
+    case 'limited':
+      message = uiText('这篇笔记只有登录用户可以编辑，登录后即可修改', 'Only signed-in users can edit this note. Sign in to edit.')
+      break
+    case 'locked':
+    case 'private':
+      message = uiText('这篇笔记只有所有者可以编辑', 'Only the owner can edit this note.')
+      break
+    case 'protected':
+      message = uiText('这篇笔记只有所有者可以编辑（已禁止访客）', 'Only the owner can edit this note, guests are excluded.')
+      break
+    default:
+      hidePresenceBanner('is-readonly')
+      return
+  }
+  showPresenceBanner('is-readonly', '<i class="fa fa-lock"></i>' + message)
+}
+
 function showStatus (type, num) {
   currentStatus = type
 
@@ -1531,9 +1614,19 @@ function parseRevisions (_revisions) {
       if (lastRevision === revision.time) item.addClass('active')
       var itemHeading = $('<h5 class="list-group-item-heading"></h5>')
       itemHeading.html('<i class="fa fa-clock-o"></i> ' + moment(revision.time).format('llll'))
+      item.append(itemHeading)
+      // who touched this version (may be several people)
+      var authorNames = (revision.authors || []).map(function (author) {
+        return author.name
+      }).filter(Boolean)
+      if (authorNames.length) {
+        var itemAuthor = $('<p class="list-group-item-text ui-revision-authors"></p>')
+        itemAuthor.html('<i class="fa fa-user"></i> ' + $('<span>').text(authorNames.join(', ')).html())
+        item.append(itemAuthor)
+      }
       var itemText = $('<p class="list-group-item-text"></p>')
       itemText.html('<i class="fa fa-file-text"></i> Length: ' + revision.length)
-      item.append(itemHeading).append(itemText)
+      item.append(itemText)
       item.click(function (e) {
         var time = $(this).attr('data-revision-time')
         selectRevision(time)
@@ -2141,8 +2234,11 @@ var retryTimer = null
 socket.on('maintenance', function () {
   cmClient.revision = -1
 })
+var connectionLost = false
 socket.on('disconnect', function (data) {
   showStatus(statusType.offline)
+  connectionLost = true
+  showOfflineBanner()
   if (window.loaded) {
     saveInfo()
     lastInfo.history = editor.getHistory()
@@ -2165,6 +2261,11 @@ socket.on('connect', function (data) {
   retryTimer = null
   personalInfo.id = socket.id
   showStatus(statusType.connected)
+  // only announce a recovery when the connection was actually lost
+  if (connectionLost) {
+    connectionLost = false
+    showReconnectedBanner()
+  }
   socket.emit('version')
 })
 socket.on('version', function (data) {
@@ -2412,6 +2513,7 @@ socket.on('check', function (data) {
 })
 socket.on('permission', function (data) {
   updatePermission(data.permission)
+  showReadOnlyBanner()
 })
 
 var permission = null
@@ -2421,6 +2523,7 @@ socket.on('refresh', function (data) {
   editor.setOption('maxLength', editorInstance.config.docmaxlength)
   updateInfo(data)
   updatePermission(data.permission)
+  if (window.loaded) { showReadOnlyBanner() }
   if (!window.loaded) {
     // auto change mode if no content detected
     var nocontent = editor.getValue().length <= 0
@@ -2440,6 +2543,7 @@ socket.on('refresh', function (data) {
     updateViewInner() // bring up view rendering earlier
     updateHistory() // update history whether have content or not
     window.loaded = true
+    showReadOnlyBanner() // the first refresh runs before loaded, so re-check here
     emitUserStatus() // send first user status
     updateOnlineStatus() // update first online status
     setTimeout(function () {
@@ -2535,6 +2639,11 @@ socket.on('online users', function (data) {
       if ($(this).attr('id') === user.id) { found = true }
     }
     if (!found) {
+      var leavingId = $(this).attr('data-clientid')
+      if (leavingId && remoteSelections[leavingId]) {
+        remoteSelections[leavingId].clear()
+        delete remoteSelections[leavingId]
+      }
       $(this).stop(true).fadeOut('normal', function () {
         $(this).remove()
       })
@@ -2586,6 +2695,10 @@ socket.on('cursor blur', function (data) {
     }
   }
   if (data.id !== socket.id) { buildCursor(data) }
+  if (remoteSelections[data.id]) {
+    remoteSelections[data.id].clear()
+    delete remoteSelections[data.id]
+  }
   // force hide
   var cursor = $('div[data-clientid="' + data.id + '"]')
   if (cursor.length > 0) {
@@ -2793,9 +2906,55 @@ function checkCursorTag (coord, ele) {
   ele[0].style.top = offsetTop + 'px'
 }
 
+// the store cursor payload carries the anchor too, so a remote selection can be
+// drawn as a range instead of a single caret
+function buildCursorPayload () {
+  var head = editor.getCursor()
+  var anchor = editor.getCursor('anchor')
+  // build a plain object: the positions returned by CodeMirror are shared with
+  // the editor state, attaching extra fields to them corrupts that state
+  return {
+    line: head.line,
+    ch: head.ch,
+    anchor: { line: anchor.line, ch: anchor.ch }
+  }
+}
+
+// draw the remote user's selection range (from anchor to head), if any
+var remoteSelections = {}
+
+function syncRemoteSelection (user) {
+  var existing = remoteSelections[user.id]
+  var anchor = user.cursor && user.cursor.anchor
+  var head = user.cursor
+  var hasRange = !!(anchor && head && (anchor.line !== head.line || anchor.ch !== head.ch))
+  if (!hasRange) {
+    if (existing) { existing.clear(); delete remoteSelections[user.id] }
+    return
+  }
+  var from = editor.posFromIndex(Math.min(editor.indexFromPos(anchor), editor.indexFromPos(head)))
+  var to = editor.posFromIndex(Math.max(editor.indexFromPos(anchor), editor.indexFromPos(head)))
+  if (existing) { existing.clear() }
+  remoteSelections[user.id] = editor.markText(from, to, {
+    className: 'CodeMirror-other-selection',
+    css: 'background-color: ' + hexToRgba(user.color, 0.22),
+    inclusiveLeft: false,
+    inclusiveRight: false
+  })
+}
+
+function hexToRgba (hex, alpha) {
+  if (typeof hex !== 'string') { return 'rgba(51, 122, 183, ' + alpha + ')' }
+  var match = /^#?([a-f\d]{6})$/i.exec(hex.trim())
+  if (!match) { return 'rgba(51, 122, 183, ' + alpha + ')' }
+  var value = parseInt(match[1], 16)
+  return 'rgba(' + ((value >> 16) & 255) + ', ' + ((value >> 8) & 255) + ', ' + (value & 255) + ', ' + alpha + ')'
+}
+
 function buildCursor (user) {
   if (appState.currentMode === modeType.view) return
   if (!user.cursor) return
+  syncRemoteSelection(user)
   var coord = editor.charCoords(user.cursor, 'windows')
   coord.left = coord.left < 4 ? 4 : coord.left
   coord.top = coord.top < 0 ? 0 : coord.top
@@ -3014,7 +3173,7 @@ editorInstance.on('focus', function (editor) {
     }
   }
   personalInfo.cursor = editor.getCursor()
-  socket.emit('cursor focus', editor.getCursor())
+  socket.emit('cursor focus', buildCursorPayload())
 })
 
 const cursorActivity = _.debounce(cursorActivityInner, cursorActivityDebounce)
@@ -3027,7 +3186,7 @@ function cursorActivityInner (editor) {
       }
     }
     personalInfo.cursor = editor.getCursor()
-    socket.emit('cursor activity', editor.getCursor())
+    socket.emit('cursor activity', buildCursorPayload())
   }
 }
 

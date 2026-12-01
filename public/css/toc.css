@@ -434,3 +434,78 @@ body.night .ui-heading-anchor {
     opacity: 1;
     transform: translateX(-50%) translateY(0);
 }
+
+/* --------------------------------------------------------------------------
+   Remote selections, presence banners and read-only hints
+   -------------------------------------------------------------------------- */
+
+.CodeMirror-other-selection {
+    border-radius: 2px;
+}
+
+body.night .CodeMirror-other-selection {
+    opacity: 0.75;
+}
+
+.ui-presence-banner {
+    display: none;
+    position: relative;
+    z-index: 20;
+    margin: 0;
+    padding: 7px 14px;
+    font-size: 13px;
+    line-height: 1.5;
+    border: 0;
+    border-radius: 0;
+    text-align: center;
+}
+
+.ui-presence-banner.is-visible {
+    display: block;
+}
+
+.ui-presence-banner i {
+    margin-right: 6px;
+}
+
+.ui-presence-banner .ui-presence-banner-action {
+    margin-left: 10px;
+    font-weight: 600;
+    text-decoration: underline;
+}
+
+.ui-presence-banner.is-offline {
+    background: #fff4e5;
+    color: #8a5a00;
+}
+
+.ui-presence-banner.is-reconnected {
+    background: #e6f4ea;
+    color: #1e6b33;
+}
+
+.ui-presence-banner.is-readonly {
+    background: #eef3fb;
+    color: #1f4e79;
+}
+
+body.night .ui-presence-banner.is-offline {
+    background: #4a3a1e;
+    color: #f6d28b;
+}
+
+body.night .ui-presence-banner.is-reconnected {
+    background: #1f3d2a;
+    color: #9fdcb4;
+}
+
+body.night .ui-presence-banner.is-readonly {
+    background: #23324a;
+    color: #a8c7eb;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .ui-presence-banner {
+        transition: none;
+    }
+}

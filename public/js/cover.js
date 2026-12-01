@@ -24,6 +24,7 @@ import {
 } from './history'
 
 import { saveAs } from 'file-saver'
+import { initNavbarUnderline } from './lib/navbar-underline'
 import List from 'list.js'
 import unescapeHTML from 'lodash/unescape'
 
@@ -35,6 +36,7 @@ if (typeof moment !== 'undefined' && document.documentElement.lang) {
 require('./locale')
 
 require('../css/cover.css')
+require('../css/navbar-underline.css')
 require('../css/site.css')
 
 const options = {
@@ -95,9 +97,14 @@ function pageInit () {
   )
 }
 
+// sliding underline under the landing page navigation
+const mastheadUnderline = initNavbarUnderline('.masthead-nav')
+
 $('.masthead-nav > li').click(function () {
   $(this).siblings().removeClass('active')
   $(this).addClass('active')
+  // the active item moved, so the resting position of the line has to follow
+  mastheadUnderline.refresh()
 })
 
 // prevent empty link change hash
