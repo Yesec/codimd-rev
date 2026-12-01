@@ -95,8 +95,12 @@ export function updateLastChangeUser () {
   if (window.lastchangeui) {
     if (window.lastchangeuser && window.lastchangeuserprofile) {
       const icon = window.lastchangeui.user.children('i')
-      icon.attr('title', window.lastchangeuserprofile.name).tooltip('fixTitle')
+      const name = window.lastchangeuserprofile.name || ''
+      icon.attr('title', name).tooltip('fixTitle')
       if (window.lastchangeuserprofile.photo) { icon.attr('style', `background-image:url(${window.lastchangeuserprofile.photo})`) }
+      // the avatar alone does not say who edited the note; show the name next
+      // to it so the reader does not have to hover to find out
+      window.lastchangeui.user.children('.ui-lastchangeuser-name').text(name)
       window.lastchangeui.user.show()
       window.lastchangeui.nouser.hide()
     } else {

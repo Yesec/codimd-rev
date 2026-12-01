@@ -92,8 +92,9 @@ body.night {
     --cmd-shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.45);
     --cmd-shadow-md: 0 8px 24px rgba(0, 0, 0, 0.5);
 
-    /* document content: the dark palette is inverted, so the code surface is
-       a light veil over the page instead of a hard black block. */
+    /* document content. `body.night .markdown-body pre` still carries
+       `filter: invert(100%)`, so a light veil here comes out as a slightly
+       darker block, which is the intended reading. */
     --cmd-rule: rgba(255, 255, 255, 0.12);
     --cmd-quote-rule: rgba(255, 255, 255, 0.18);
     --cmd-code-bg: rgba(255, 255, 255, 0.06);
@@ -209,14 +210,27 @@ body.night ::-webkit-scrollbar-thumb:hover {
     color: var(--cmd-accent, #337ab7);
 }
 
+/*
+ * The bar is 50px tall and its content box is 50px as well, so a 30px item
+ * (20px line + 2x5px padding) floated to the top leaves 20px of empty space
+ * underneath. Centre the items in the bar instead of relying on margin-top.
+ */
+/* align-items on the list, not the item: a flex <li> would turn the dropdown
+   menu into a flex item and break its absolute positioning */
+.cmd-navbar .navbar-right {
+    display: flex;
+    align-items: center;
+    height: 50px;
+}
+
 .navbar-default .navbar-nav > li > a {
     color: #5f6368;
     color: var(--cmd-text-muted, #5f6368);
     line-height: 20px;
     border-radius: 4px;
     border-radius: var(--cmd-radius, 4px);
-    margin-top: 5px;
-    margin-bottom: 5px;
+    margin-top: 0;
+    margin-bottom: 0;
     padding: 5px 10px;
     transition: background-color var(--cmd-transition, 150ms ease),
         color var(--cmd-transition, 150ms ease);
@@ -1092,8 +1106,8 @@ body.night .CodeMirror.cm-s-default .CodeMirror-linenumber {
 }
 
 body.night .CodeMirror.cm-s-default .CodeMirror-cursor {
-    border-left-color: #85c4ed;
-    border-left-color: var(--cmd-accent, #85c4ed);
+    border-left-color: #57a6e0;
+    border-left-color: var(--cmd-accent, #57a6e0);
 }
 
 body.night .CodeMirror.cm-s-default .CodeMirror-selected {
@@ -1624,4 +1638,36 @@ div[contenteditable]:empty:not(:focus):before {
         background: transparent !important;
         color: #000 !important;
     }
+}
+
+/* --------------------------------------------------------------------------
+   Infobar: who edited the note, and when
+   -------------------------------------------------------------------------- */
+
+/* inline layout: `display: flex` would drop the avatar onto its own line
+   inside the infobar's <small> wrapper */
+.ui-infobar .ui-lastchangeuser {
+    white-space: nowrap;
+}
+
+.ui-infobar .ui-lastchangeuser > .ui-user-icon.small {
+    margin-right: 6px;
+}
+
+.ui-infobar .ui-lastchangeuser-name {
+    color: #1f2328;
+    color: var(--cmd-text, #1f2328);
+    font-weight: 500;
+    max-width: 180px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    vertical-align: middle;
+    white-space: nowrap;
+}
+
+/* the date reads as metadata, so it sits one step below the name */
+.ui-infobar .ui-lastchange,
+.ui-infobar .ui-status-lastchange {
+    color: #5f6368;
+    color: var(--cmd-text-muted, #5f6368);
 }

@@ -46,6 +46,10 @@
 
 html {
     height: 100%;
+    /* the intro and history sections differ in height, so the vertical
+       scrollbar comes and goes; reserving its space keeps the header from
+       shifting sideways when the two tabs are switched */
+    scrollbar-gutter: stable;
 }
 
 html,

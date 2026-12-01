@@ -496,7 +496,9 @@ $(document).ready(function () {
   bindTocResizer()
   bindTocKeyboard()
   // sliding underline under the top navbar items
-  initNavbarUnderline('.cmd-navbar .navbar-nav')
+  // only the action group gets the sliding line: the status list is a single
+  // icon with a count, an underline under it reads as a selected tab
+  initNavbarUnderline('.cmd-navbar .cmd-navbar-actions')
   // document comments, inline annotations and @mentions
   initNotifications()
   window.codimdComments = initComments({
