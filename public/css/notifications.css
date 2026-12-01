@@ -1,0 +1,347 @@
+/*
+ * @提及通知入口
+ *
+ * 铃铛骨架在 codimd/header.ejs（笔记页）和 index/body.ejs（首页）里，带内联
+ * display:none，由 notifications.js 在拿到通知数据后显示。
+ *
+ * 两个页面落点不同，用作用域选择器分开：
+ *   .cmd-navbar   —— 笔记页的浅色顶部栏
+ *   .masthead-nav —— 首页深色封面栏（铃铛浮在 .ui-signout 旁边）
+ * 下拉面板本身两边共用一套样式。
+ */
+
+/* --------------------------------------------------------------------------
+   入口
+   -------------------------------------------------------------------------- */
+
+.ui-notification-entry {
+    display: none;
+}
+
+.ui-notification-entry > a {
+    position: relative;
+    display: block;
+    line-height: 1;
+    text-decoration: none;
+}
+
+.ui-notification-entry.open > .ui-notification-menu {
+    display: block;
+}
+
+/* 笔记页：navbar 里的普通 <li> */
+.cmd-navbar .ui-notification-entry > a {
+    padding: 15px 10px;
+    color: #777;
+}
+
+.cmd-navbar .ui-notification-entry > a:hover,
+.cmd-navbar .ui-notification-entry > a:focus {
+    background-color: transparent;
+    color: #333;
+}
+
+.cmd-navbar .ui-notification-entry > a > .fa {
+    font-size: 15px;
+}
+
+/* 首页：和 .ui-signout 一起浮到右侧，排在用户头像左边 */
+.masthead-nav > .ui-notification-entry {
+    float: right;
+    margin-top: 6px;
+    margin-left: 8px;
+}
+
+.masthead-nav > .ui-notification-entry > a {
+    padding: 4px 8px;
+    color: #fff;
+    color: rgba(255, 255, 255, 0.75);
+}
+
+.masthead-nav > .ui-notification-entry > a:hover,
+.masthead-nav > .ui-notification-entry > a:focus {
+    background-color: transparent;
+    color: #fff;
+}
+
+.masthead-nav > .ui-notification-entry > a > .fa {
+    font-size: 16px;
+}
+
+/* --------------------------------------------------------------------------
+   徽标
+   -------------------------------------------------------------------------- */
+
+.ui-notification-badge {
+    position: absolute;
+    top: 2px;
+    right: 0;
+    padding: 2px 5px;
+    border-radius: 9px;
+    font-size: 10px;
+    font-weight: 600;
+    line-height: 1.2;
+}
+
+.masthead-nav > .ui-notification-entry .ui-notification-badge {
+    top: -4px;
+}
+
+/* JS 在未读为 0 时加 is-hidden；数字为空的徽标一律不占位 */
+.ui-notification-badge.is-hidden,
+.ui-notification-badge:empty {
+    display: none;
+}
+
+/* --------------------------------------------------------------------------
+   下拉面板
+   -------------------------------------------------------------------------- */
+
+.ui-notification-menu {
+    width: 360px;
+    max-height: 400px;
+    overflow-y: auto;
+    padding: 0;
+    margin-top: 8px;
+    font-size: 13px;
+    line-height: 1.5;
+}
+
+/* 两个入口都贴着右边缘，菜单相对 li 向左展开 */
+.ui-notification-entry .ui-notification-menu {
+    left: auto;
+    right: 0;
+}
+
+.ui-notification-head {
+    position: sticky;
+    top: 0;
+    z-index: 1;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 8px 12px;
+    border-bottom: 1px solid rgba(0, 0, 0, 0.08);
+    background: #fff;
+    font-weight: 600;
+}
+
+.ui-notification-head-title {
+    font-size: 13px;
+}
+
+.ui-notification-mark-all {
+    font-size: 12px;
+    font-weight: 400;
+}
+
+.ui-notification-empty {
+    padding: 24px 12px;
+    color: #999;
+    text-align: center;
+}
+
+/* --------------------------------------------------------------------------
+   列表项
+   -------------------------------------------------------------------------- */
+
+.ui-notification-item {
+    border-bottom: 1px solid rgba(0, 0, 0, 0.06);
+    border-left: 3px solid transparent;
+    list-style: none;
+}
+
+.ui-notification-item:last-child {
+    border-bottom: 0;
+}
+
+.ui-notification-item.is-unread {
+    border-left-color: #d9534f;
+    background: rgba(0, 0, 0, 0.03);
+}
+
+.ui-notification-link {
+    display: flex;
+    align-items: flex-start;
+    padding: 10px 12px;
+    color: #333;
+    text-decoration: none;
+    transition: background-color 0.12s ease;
+}
+
+.ui-notification-link:hover,
+.ui-notification-link:focus {
+    background: rgba(0, 0, 0, 0.05);
+    color: #333;
+    text-decoration: none;
+}
+
+.ui-notification-avatar {
+    position: relative;
+    flex: 0 0 32px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 32px;
+    height: 32px;
+    margin-right: 10px;
+    border-radius: 50%;
+    overflow: hidden;
+    color: #fff;
+    font-size: 14px;
+    font-weight: 600;
+}
+
+.ui-notification-avatar-initial {
+    line-height: 1;
+}
+
+.ui-notification-avatar-image {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+
+.ui-notification-body {
+    display: block;
+    flex: 1 1 auto;
+    min-width: 0;
+}
+
+.ui-notification-headline {
+    display: block;
+    color: #666;
+}
+
+.ui-notification-name,
+.ui-notification-note {
+    color: #333;
+    font-weight: 600;
+}
+
+.ui-notification-content {
+    display: block;
+    margin-top: 2px;
+    color: #444;
+    overflow-wrap: break-word;
+    word-break: break-word;
+}
+
+.ui-notification-quote {
+    display: block;
+    margin-top: 4px;
+    padding-left: 8px;
+    border-left: 2px solid rgba(0, 0, 0, 0.12);
+    color: #888;
+    font-style: italic;
+    overflow-wrap: break-word;
+    word-break: break-word;
+}
+
+.ui-notification-time {
+    display: block;
+    margin-top: 4px;
+    color: #999;
+    font-size: 12px;
+}
+
+/* --------------------------------------------------------------------------
+   暗色模式（笔记页打开 body.night 时）
+   -------------------------------------------------------------------------- */
+
+body.night .cmd-navbar .ui-notification-entry > a {
+    color: #b4b8bd;
+}
+
+body.night .cmd-navbar .ui-notification-entry > a:hover,
+body.night .cmd-navbar .ui-notification-entry > a:focus {
+    color: #f1f3f5;
+}
+
+body.night .ui-notification-menu {
+    background: #2a2a2c;
+    border-color: #3d3d3f;
+    box-shadow: 0 1px 4px rgba(0, 0, 0, 0.45);
+}
+
+body.night .ui-notification-head {
+    background: #2a2a2c;
+    border-bottom-color: #3d3d3f;
+    color: #f1f3f5;
+}
+
+body.night .ui-notification-mark-all {
+    color: #57a6e0;
+}
+
+body.night .ui-notification-empty {
+    color: #90969c;
+}
+
+body.night .ui-notification-item {
+    border-bottom-color: #3d3d3f;
+}
+
+body.night .ui-notification-item.is-unread {
+    background: rgba(255, 255, 255, 0.05);
+}
+
+body.night .ui-notification-link {
+    color: #d6dade;
+}
+
+body.night .ui-notification-link:hover,
+body.night .ui-notification-link:focus {
+    background: rgba(255, 255, 255, 0.07);
+    color: #f1f3f5;
+}
+
+body.night .ui-notification-headline {
+    color: #b4b8bd;
+}
+
+body.night .ui-notification-name,
+body.night .ui-notification-note {
+    color: #f1f3f5;
+}
+
+body.night .ui-notification-content {
+    color: #cfd4d8;
+}
+
+body.night .ui-notification-quote {
+    border-left-color: #4a4a4d;
+    color: #9ba2a9;
+}
+
+body.night .ui-notification-time {
+    color: #858b91;
+}
+
+/* --------------------------------------------------------------------------
+   prefers-reduced-motion
+   -------------------------------------------------------------------------- */
+
+@media (prefers-reduced-motion: reduce) {
+    .ui-notification-entry,
+    .ui-notification-entry *,
+    .ui-notification-entry *::before,
+    .ui-notification-entry *::after {
+        transition: none !important;
+        animation: none !important;
+    }
+}
+
+/* --------------------------------------------------------------------------
+   窄屏：菜单不要顶出屏幕
+   -------------------------------------------------------------------------- */
+
+@media (max-width: 480px) {
+    .ui-notification-menu {
+        width: calc(100vw - 32px);
+        max-width: 360px;
+    }
+}

@@ -8,11 +8,38 @@
             <div class="ui-toc-panel-header">
                 <span class="ui-toc-panel-title"><i class="fa fa-list-ul" aria-hidden="true"></i><span class="ui-toc-panel-title-text"><%= __('Table of Contents') %></span></span>
                 <button type="button" class="ui-toc-panel-toggle" aria-expanded="true" title="<%= __('Toggle table of contents') %>"><i class="fa fa-angle-double-left" aria-hidden="true"></i></button>
+                <div class="ui-comment-tabs" role="tablist" aria-label="面板切换">
+                    <button type="button" class="ui-comment-tab is-active" data-ui-panel-tab="toc" role="tab" aria-selected="true">目录</button>
+                    <button type="button" class="ui-comment-tab" data-ui-panel-tab="comments" role="tab" aria-selected="false">评论</button>
+                </div>
             </div>
             <div class="ui-toc-panel-search">
                 <input type="search" class="ui-toc-panel-filter" placeholder="<%= __('Filter') %>" aria-label="<%= __('Filter') %>">
             </div>
             <div id="ui-toc-affix" class="ui-toc-panel-body"></div>
+            <div id="ui-comment-panel" class="ui-comment-panel" role="tabpanel" hidden>
+                <div class="ui-comment-toolbar">
+                    <span class="ui-comment-count">0 条评论 / 0 条未解决</span>
+                    <label class="ui-comment-only-unresolved-label">
+                        <input type="checkbox" class="ui-comment-only-unresolved">
+                        <span>只看未解决</span>
+                    </label>
+                </div>
+                <div id="ui-comment-list" class="ui-comment-list" role="list">
+                    <p class="ui-comment-empty">还没有评论。选中一段文字即可添加批注。</p>
+                </div>
+                <div class="ui-comment-composer">
+                    <div class="ui-comment-quote-preview" hidden>
+                        <span class="ui-comment-quote-preview-text"></span>
+                        <button type="button" class="ui-comment-quote-clear" title="取消引用" aria-label="取消引用">&times;</button>
+                    </div>
+                    <textarea class="ui-comment-input" rows="2" placeholder="写下你的评论，Ctrl+Enter 发送"></textarea>
+                    <div class="ui-comment-composer-foot">
+                        <span class="ui-comment-status" role="status" aria-live="polite"></span>
+                        <button type="button" class="ui-comment-send">发送</button>
+                    </div>
+                </div>
+            </div>
             <div class="ui-toc-panel-resizer" role="separator" aria-orientation="vertical" tabindex="0" aria-label="<%= __('Resize table of contents') %>"></div>
             <div class="ui-toc-panel-footer">
                 <a href="#" class="ui-toc-panel-back-to-top" title="<%= __('Back to top') %>"><i class="fa fa-arrow-up" aria-hidden="true"></i><span><%= __('Back to top') %></span></a>

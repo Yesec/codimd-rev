@@ -1,0 +1,657 @@
+/*
+ * 文档评论 + 正文批注
+ *
+ * 评论列表复用常驻目录面板（#ui-toc-panel）：header 里的 Tab 切换同一块面板
+ * 主体，所以这里只补面板内部的样式，不引入新的浮层。
+ *
+ * 颜色沿用 toc.css 里定义在 .ui-toc-panel 上的 CSS 变量，body.night 会自动
+ * 切换成暗色值，不需要在这里重复写暗色规则（除非某个元素本身不在面板里）。
+ */
+
+/* --------------------------------------------------------------------------
+   header 里的 Tab
+   -------------------------------------------------------------------------- */
+
+.ui-toc-panel.has-comment-tabs .ui-toc-panel-header {
+    flex-wrap: wrap;
+    row-gap: 6px;
+}
+
+.ui-comment-tabs {
+    display: flex;
+    flex: 1 1 100%;
+    order: 3;
+    gap: 2px;
+    padding: 0 4px;
+    border-radius: 4px;
+    background: var(--ui-toc-hover-bg, rgba(0, 0, 0, 0.045));
+}
+
+.ui-comment-tab {
+    flex: 1 1 50%;
+    padding: 4px 6px;
+    border: 0;
+    border-radius: 3px;
+    background: transparent;
+    color: var(--ui-toc-text, #5f6368);
+    font-size: 12px;
+    line-height: 1.5;
+    cursor: pointer;
+    transition: background-color 0.14s ease, color 0.14s ease;
+}
+
+.ui-comment-tab:hover,
+.ui-comment-tab:focus {
+    color: var(--ui-toc-text-strong, #1f2328);
+    outline: none;
+}
+
+.ui-comment-tab.is-active {
+    background: var(--ui-toc-bg, #fbfbfb);
+    color: var(--ui-toc-text-strong, #1f2328);
+    font-weight: 600;
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.08);
+}
+
+/* 面板收起成窄条时没有 Tab 的位置，先折进目录栏里 */
+.ui-toc-panel.is-collapsed .ui-comment-tabs,
+.ui-toc-panel.is-collapsed .ui-comment-panel {
+    display: none;
+}
+
+/* 面板没有别的可见内容时（例如笔记里一个标题都没有），评论 Tab 自己保证
+   面板仍然可见；用后代选择器提高优先级，不依赖 CSS 文件的加载顺序 */
+.ui-view-area .ui-toc-panel.is-comment-mode {
+    display: flex;
+}
+
+/* 纯编辑模式下预览区被隐藏，浮层也要收起来 */
+.ui-view-area .ui-toc-panel.is-comment-suppressed {
+    display: none !important;
+}
+
+.ui-toc-panel.is-comment-mode .ui-toc-panel-search,
+.ui-toc-panel.is-comment-mode .ui-toc-panel-body,
+.ui-toc-panel.is-comment-mode .ui-toc-panel-footer {
+    display: none;
+}
+
+/* --------------------------------------------------------------------------
+   评论面板主体
+   -------------------------------------------------------------------------- */
+
+.ui-comment-panel {
+    display: flex;
+    flex: 1 1 auto;
+    flex-direction: column;
+    min-height: 0;
+    overflow: hidden;
+}
+
+.ui-comment-panel[hidden],
+.ui-comment-quote-preview[hidden],
+.ui-comment-empty[hidden] {
+    display: none !important;
+}
+
+.ui-comment-toolbar {
+    display: flex;
+    flex: 0 0 auto;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 8px 10px;
+    border-bottom: 1px solid var(--ui-toc-border, #e6e6e6);
+    color: var(--ui-toc-text, #5f6368);
+    font-size: 12px;
+}
+
+.ui-comment-count {
+    flex: 1 1 auto;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.ui-comment-only-unresolved-label {
+    display: flex;
+    flex: 0 0 auto;
+    align-items: center;
+    gap: 4px;
+    margin: 0;
+    font-weight: normal;
+    cursor: pointer;
+    user-select: none;
+}
+
+.ui-comment-only-unresolved {
+    margin: 0;
+    cursor: pointer;
+}
+
+.ui-comment-list {
+    flex: 1 1 auto;
+    min-height: 0;
+    padding: 4px 0;
+    overflow-x: hidden;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    scrollbar-width: thin;
+}
+
+.ui-comment-empty {
+    flex: 0 0 auto;
+    padding: 18px 14px 10px;
+    color: var(--ui-toc-text, #5f6368);
+    font-size: 12px;
+    line-height: 1.7;
+    text-align: center;
+}
+
+/* --------------------------------------------------------------------------
+   单条评论
+   -------------------------------------------------------------------------- */
+
+.ui-comment-item {
+    position: relative;
+    padding: 9px 10px 10px 12px;
+    border-bottom: 1px solid var(--ui-toc-border, #e6e6e6);
+    cursor: pointer;
+    transition: background-color 0.14s ease, opacity 0.14s ease;
+}
+
+.ui-comment-item:last-child {
+    border-bottom: 0;
+}
+
+.ui-comment-item:hover {
+    background: var(--ui-toc-hover-bg, rgba(0, 0, 0, 0.045));
+}
+
+/* 已解决的评论淡出，注意力留给未解决的 */
+.ui-comment-item.is-resolved {
+    opacity: 0.55;
+}
+
+.ui-comment-item.is-resolved:hover {
+    opacity: 0.85;
+}
+
+.ui-comment-item-head {
+    display: flex;
+    align-items: flex-start;
+    gap: 8px;
+    padding-right: 74px;
+    min-height: 20px;
+}
+
+.ui-comment-avatar {
+    display: flex;
+    flex: 0 0 auto;
+    align-items: center;
+    justify-content: center;
+    width: 22px;
+    height: 22px;
+    overflow: hidden;
+    border-radius: 50%;
+    background: var(--ui-toc-hover-bg, rgba(0, 0, 0, 0.08));
+    color: var(--ui-toc-text-strong, #1f2328);
+    font-size: 11px;
+    line-height: 1;
+}
+
+.ui-comment-avatar img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+
+.ui-comment-avatar.is-initial {
+    color: #fff;
+}
+
+.ui-comment-meta {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 6px;
+    min-width: 0;
+    font-size: 12px;
+    line-height: 1.5;
+}
+
+.ui-comment-name {
+    overflow: hidden;
+    color: var(--ui-toc-text-strong, #1f2328);
+    font-weight: 600;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.ui-comment-time {
+    color: #8a8f98;
+    font-size: 11px;
+}
+
+.ui-comment-locate-badge {
+    padding: 0 4px;
+    border: 1px dashed #c9a227;
+    border-radius: 3px;
+    color: #8a6d00;
+    font-size: 10px;
+    line-height: 1.5;
+}
+
+body.night .ui-comment-locate-badge {
+    border-color: #7a6a2a;
+    color: #d8b73a;
+}
+
+/* 右上角的操作区 */
+.ui-comment-actions {
+    position: absolute;
+    top: 7px;
+    right: 8px;
+    display: flex;
+    gap: 2px;
+    opacity: 0;
+    transition: opacity 0.14s ease;
+}
+
+.ui-comment-item:hover .ui-comment-actions,
+.ui-comment-item:focus-within .ui-comment-actions {
+    opacity: 1;
+}
+
+.ui-comment-action {
+    padding: 1px 5px;
+    border: 1px solid transparent;
+    border-radius: 3px;
+    background: transparent;
+    color: #8a8f98;
+    font-size: 11px;
+    line-height: 1.5;
+    cursor: pointer;
+    transition: background-color 0.14s ease, color 0.14s ease;
+}
+
+.ui-comment-action:hover,
+.ui-comment-action:focus {
+    background: var(--ui-toc-hover-bg, rgba(0, 0, 0, 0.06));
+    color: var(--ui-toc-text-strong, #1f2328);
+    outline: none;
+}
+
+.ui-comment-action:disabled {
+    opacity: 0.5;
+    cursor: default;
+}
+
+.ui-comment-resolve.is-on {
+    color: var(--ui-toc-accent, #337ab7);
+}
+
+.ui-comment-delete:hover,
+.ui-comment-delete:focus {
+    background: rgba(217, 48, 37, 0.12);
+    color: #d93025;
+}
+
+/* 引用的原文 */
+.ui-comment-quote {
+    margin: 6px 0 0;
+    padding: 1px 0 1px 8px;
+    overflow: hidden;
+    border-left: 3px solid var(--ui-toc-border, #d7d7d7);
+    color: var(--ui-toc-text, #6b7280);
+    font-size: 12px;
+    font-style: italic;
+    line-height: 1.6;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.ui-comment-content {
+    margin-top: 5px;
+    color: var(--ui-toc-text-strong, #1f2328);
+    font-size: 13px;
+    line-height: 1.6;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+}
+
+.ui-comment-mention {
+    color: var(--ui-toc-accent, #337ab7);
+    font-weight: 600;
+}
+
+/* 行内编辑 */
+.ui-comment-edit-box {
+    margin-top: 6px;
+}
+
+.ui-comment-edit-input {
+    box-sizing: border-box;
+    width: 100%;
+    padding: 5px 7px;
+    color: var(--ui-toc-text-strong, #1f2328);
+    background: #fff;
+    border: 1px solid var(--ui-toc-border, #e6e6e6);
+    border-radius: 3px;
+    font-size: 12.5px;
+    line-height: 1.6;
+    resize: vertical;
+    outline: none;
+}
+
+.ui-comment-edit-input:focus {
+    border-color: var(--ui-toc-accent, #337ab7);
+}
+
+body.night .ui-comment-edit-input {
+    background: #232325;
+    border-color: #3a3a3c;
+    color: #e6e6e6;
+}
+
+.ui-comment-edit-actions {
+    display: flex;
+    justify-content: flex-end;
+    gap: 4px;
+    margin-top: 4px;
+}
+
+/* --------------------------------------------------------------------------
+   底部输入区
+   -------------------------------------------------------------------------- */
+
+.ui-comment-composer {
+    flex: 0 0 auto;
+    padding: 8px 10px 9px;
+    border-top: 1px solid var(--ui-toc-border, #e6e6e6);
+}
+
+.ui-comment-composer.is-disabled {
+    opacity: 0.6;
+}
+
+.ui-comment-quote-preview {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    margin-bottom: 6px;
+    padding: 3px 6px;
+    border-left: 3px solid var(--ui-toc-border, #d7d7d7);
+    border-radius: 2px;
+    background: var(--ui-toc-hover-bg, rgba(0, 0, 0, 0.04));
+    color: var(--ui-toc-text, #6b7280);
+    font-size: 11.5px;
+    font-style: italic;
+}
+
+.ui-comment-quote-preview-text {
+    flex: 1 1 auto;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.ui-comment-quote-clear {
+    flex: 0 0 auto;
+    padding: 0 4px;
+    border: 0;
+    border-radius: 3px;
+    background: transparent;
+    color: #8a8f98;
+    font-size: 14px;
+    line-height: 1;
+    cursor: pointer;
+}
+
+.ui-comment-quote-clear:hover,
+.ui-comment-quote-clear:focus {
+    color: var(--ui-toc-text-strong, #1f2328);
+    outline: none;
+}
+
+.ui-comment-input {
+    box-sizing: border-box;
+    display: block;
+    width: 100%;
+    min-height: 54px;
+    max-height: 160px;
+    padding: 5px 7px;
+    color: var(--ui-toc-text-strong, #1f2328);
+    background: #fff;
+    border: 1px solid var(--ui-toc-border, #e6e6e6);
+    border-radius: 3px;
+    font-size: 12.5px;
+    line-height: 1.6;
+    resize: vertical;
+    outline: none;
+    transition: border-color 0.14s ease, box-shadow 0.14s ease;
+}
+
+.ui-comment-input:focus {
+    border-color: var(--ui-toc-accent, #337ab7);
+    box-shadow: 0 0 0 2px var(--ui-toc-active-bg, rgba(51, 122, 183, 0.12));
+}
+
+body.night .ui-comment-input {
+    background: #232325;
+    border-color: #3a3a3c;
+    color: #e6e6e6;
+}
+
+.ui-comment-composer-foot {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    margin-top: 6px;
+}
+
+.ui-comment-status {
+    flex: 1 1 auto;
+    overflow: hidden;
+    color: #d93025;
+    font-size: 11px;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.ui-comment-send {
+    flex: 0 0 auto;
+    padding: 3px 14px;
+    border: 1px solid var(--ui-toc-accent, #337ab7);
+    border-radius: 3px;
+    background: var(--ui-toc-accent, #337ab7);
+    color: #fff;
+    font-size: 12px;
+    line-height: 1.6;
+    cursor: pointer;
+    transition: opacity 0.14s ease;
+}
+
+.ui-comment-send:hover:not(:disabled),
+.ui-comment-send:focus:not(:disabled) {
+    opacity: 0.88;
+    outline: none;
+}
+
+.ui-comment-send:disabled {
+    opacity: 0.5;
+    cursor: default;
+}
+
+/* 预览列给评论面板留出宽度。第二个选择器优先级高于 toc.css 的
+   .ui-view-area.has-toc-panel，目录和评论两个 Tab 同时存在时以评论模式为准。 */
+.ui-view-area.has-comment-panel,
+.ui-view-area.has-comment-panel.has-toc-panel {
+    padding-left: calc(var(--ui-comment-panel-width, 240px) + 24px);
+}
+
+/* --------------------------------------------------------------------------
+   正文里的批注高亮
+   -------------------------------------------------------------------------- */
+
+.ui-comment-mark {
+    padding: 0 1px;
+    border-radius: 2px;
+    background: rgba(255, 213, 79, 0.42);
+    box-shadow: inset 0 -1px 0 rgba(214, 168, 0, 0.45);
+    cursor: pointer;
+    transition: background-color 0.14s ease;
+}
+
+.ui-comment-mark:hover {
+    background: rgba(255, 193, 7, 0.66);
+}
+
+body.night .ui-comment-mark {
+    background: rgba(214, 168, 0, 0.26);
+    box-shadow: inset 0 -1px 0 rgba(255, 213, 79, 0.4);
+}
+
+body.night .ui-comment-mark:hover {
+    background: rgba(255, 213, 79, 0.36);
+}
+
+/* 从评论列表跳到正文时闪一下 */
+@keyframes ui-comment-flash {
+    0% { background-color: rgba(255, 152, 0, 0.75); }
+    100% { background-color: rgba(255, 213, 79, 0.42); }
+}
+
+@keyframes ui-comment-flash-night {
+    0% { background-color: rgba(255, 193, 7, 0.55); }
+    100% { background-color: rgba(214, 168, 0, 0.26); }
+}
+
+.ui-comment-mark.is-flash {
+    animation: ui-comment-flash 1.5s ease-out;
+}
+
+body.night .ui-comment-mark.is-flash {
+    animation-name: ui-comment-flash-night;
+}
+
+/* --------------------------------------------------------------------------
+   行右侧的锚点标记
+   -------------------------------------------------------------------------- */
+
+.ui-comment-anchor-host {
+    position: relative;
+}
+
+.ui-comment-anchor-flag {
+    position: absolute;
+    width: 3px;
+    height: 14px;
+    border-radius: 2px;
+    background: #f0b400;
+    cursor: pointer;
+    transition: background-color 0.14s ease;
+}
+
+.ui-comment-anchor-flag:hover {
+    background: #d99b00;
+}
+
+body.night .ui-comment-anchor-flag {
+    background: #b99530;
+}
+
+body.night .ui-comment-anchor-flag:hover {
+    background: #e0bc4a;
+}
+
+/* --------------------------------------------------------------------------
+   选中文字后浮出的「添加评论」
+   -------------------------------------------------------------------------- */
+
+.ui-comment-selection-button {
+    position: absolute;
+    z-index: 1200;
+    transform: translateX(-50%);
+    padding: 3px 10px;
+    border: 1px solid var(--ui-toc-border, #d0d4d9);
+    border-radius: 4px;
+    background: #fff;
+    color: #1f2328;
+    font-size: 12px;
+    line-height: 1.6;
+    white-space: nowrap;
+    cursor: pointer;
+    box-shadow: 0 3px 10px rgba(0, 0, 0, 0.16);
+    transition: box-shadow 0.14s ease, border-color 0.14s ease;
+}
+
+.ui-comment-selection-button:hover,
+.ui-comment-selection-button:focus {
+    border-color: var(--ui-toc-accent, #337ab7);
+    outline: none;
+    box-shadow: 0 4px 14px rgba(0, 0, 0, 0.22);
+}
+
+body.night .ui-comment-selection-button {
+    background: #2a2a2c;
+    border-color: #3d3d3f;
+    color: #f1f3f5;
+}
+
+/* --------------------------------------------------------------------------
+   动效与打印
+   -------------------------------------------------------------------------- */
+
+@media (prefers-reduced-motion: reduce) {
+    .ui-comment-tab,
+    .ui-comment-item,
+    .ui-comment-action,
+    .ui-comment-mark,
+    .ui-comment-anchor-flag,
+    .ui-comment-send,
+    .ui-comment-selection-button,
+    .ui-comment-input,
+    .ui-comment-actions {
+        transition: none !important;
+    }
+
+    .ui-comment-mark.is-flash {
+        animation: none;
+    }
+}
+
+@media print {
+    .ui-comment-anchor-flag,
+    .ui-comment-selection-button {
+        display: none !important;
+    }
+
+    .ui-comment-mark {
+        background: none;
+        box-shadow: none;
+    }
+}
+
+/* --------------------------------------------------------------------------
+   Jumping from a mark in the document to its entry in the list
+   -------------------------------------------------------------------------- */
+
+.ui-comment-item.is-highlight {
+    background: rgba(255, 213, 79, 0.28);
+    border-radius: 4px;
+    transition: background-color 160ms ease;
+}
+
+body.night .ui-comment-item.is-highlight {
+    background: rgba(255, 213, 79, 0.18);
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .ui-comment-item.is-highlight {
+        transition: none;
+    }
+}

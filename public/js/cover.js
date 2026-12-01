@@ -25,6 +25,7 @@ import {
 
 import { saveAs } from 'file-saver'
 import { initNavbarUnderline } from './lib/navbar-underline'
+import initNotifications from './lib/notifications'
 import List from 'list.js'
 import unescapeHTML from 'lodash/unescape'
 
@@ -37,6 +38,7 @@ require('./locale')
 
 require('../css/cover.css')
 require('../css/navbar-underline.css')
+require('../css/notifications.css')
 require('../css/site.css')
 
 const options = {
@@ -99,6 +101,9 @@ function pageInit () {
 
 // sliding underline under the landing page navigation
 const mastheadUnderline = initNavbarUnderline('.masthead-nav')
+
+// @mention notifications; stays hidden when the visitor is not signed in
+initNotifications()
 
 $('.masthead-nav > li').click(function () {
   $(this).siblings().removeClass('active')

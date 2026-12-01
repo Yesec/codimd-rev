@@ -84,6 +84,8 @@ import { emojifyImageDir } from './lib/editor/constants'
 import modeType from './lib/modeType'
 import appState from './lib/appState'
 import { initNavbarUnderline } from './lib/navbar-underline'
+import initComments from './lib/comment'
+import initNotifications from './lib/notifications'
 
 // relative timestamps follow the page language (moment ships all locales)
 if (typeof moment !== 'undefined' && document.documentElement.lang) {
@@ -97,6 +99,8 @@ require('../css/extra.css')
 require('../css/toc.css')
 require('../css/slash-menu.css')
 require('../css/navbar-underline.css')
+require('../css/comment.css')
+require('../css/notifications.css')
 require('../css/slide-preview.css')
 require('../css/site.css')
 require('spin.js/spin.css')
@@ -493,6 +497,15 @@ $(document).ready(function () {
   bindTocKeyboard()
   // sliding underline under the top navbar items
   initNavbarUnderline('.cmd-navbar .navbar-nav')
+  // document comments, inline annotations and @mentions
+  initNotifications()
+  window.codimdComments = initComments({
+    noteId: noteid,
+    serverurl: serverurl,
+    canComment: function () {
+      return typeof window.havePermission === 'function' ? window.havePermission() : true
+    }
+  })
   $(document).on('click', '.ui-heading-anchor', function (event) {
     event.preventDefault()
     event.stopPropagation()

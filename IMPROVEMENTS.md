@@ -241,3 +241,41 @@ Docker Compose 真实验证过（本机 Docker 29.9.3）：
 - 编辑器工具栏那组 `<ul>`（装的是按钮不是菜单项）不参与，保持原样。
 - 200ms 过渡，`prefers-reduced-motion: reduce` 下关闭；宽度小于 768px 时笔记页横线隐藏（导航已折叠）。
 - 实现放在 `public/js/lib/navbar-underline.js` 和 `public/css/navbar-underline.css`，两套页面各自 require 一次。
+
+## 20. 评论、批注与 @提及（2026-12-01）
+
+### 评论
+
+- 右侧面板从「只有目录」改成「目录 / 评论」两个 Tab，评论列表不额外占宽度。
+- 每条评论显示头像、名字、相对时间、正文；带引用的评论在正文上方显示被批注的原文。
+- 可以回复、编辑自己发的、删除自己发的（笔记所有者可以删任何人的）、标记已解决 / 取消已解决。
+- 面板打开时每 15 秒刷新一次，页面隐藏时跳过。
+
+### 正文批注
+
+- 在预览区选中文字会浮出「添加评论」按钮，点击后右侧切到评论 Tab 并把选中内容作为引用。
+- 被批注的文字在预览区有淡黄色底，右侧有一条竖线标记。
+- 点击正文高亮跳到对应评论，点击评论跳到正文位置并闪烁。
+
+### 数据
+
+- 新增 `Comments` 和 `Mentions` 两张表，迁移文件 `lib/migrations/20261201120000-add-comments.js` 幂等（`sequelize.sync()` 已建表时不会再建一次）。
+- 批注位置存的是正文字符偏移 `{from, to, context}`，正文被改过后偏移对不上时尝试用 `context` 重新定位，再失败就标记「定位失效」但仍保留评论。
+
+### @提及与通知
+
+- 评论里写 `@名字` 或 `@邮箱前缀` 会通知对方，支持中文名。
+- 只能提及对这篇笔记有查看权限的人，避免泄露笔记存在性；不能提及自己。
+- 导航栏新增铃铛入口，显示未读数，下拉列出最近 20 条通知，可单条点击跳转（新标签打开）或全部标记已读。
+- 未登录时铃铛完全不显示。60 秒轮询一次。
+
+### 权限与 CSRF
+
+- 发评论要求登录且有编辑权限；编辑仅作者；删除作者或笔记所有者；标记解决需要有编辑权限。
+- 评论接口是 JSON API，用「必须带 `X-Requested-With: XMLHttpRequest` + `Origin` 同源 + 必须已登录」代替 csurf token（笔记页没有派发 token，`/:noteId` 路由也没挂 csurf）。
+
+### 代码位置
+
+- 后端：`lib/models/comment.js`、`lib/models/mention.js`、`lib/comment/index.js`、`lib/comment/parseMentions.js`
+- 前端：`public/js/lib/comment.js`、`public/js/lib/notifications.js`、`public/css/comment.css`、`public/css/notifications.css`
+- 测试：`test/comment-mentions.js`（18 个用例，只测纯函数）
