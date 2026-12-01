@@ -120,12 +120,43 @@ function requestJSON (url, options) {
   if (settings.body !== undefined) init.body = JSON.stringify(settings.body)
   return window.fetch(url, init).then(function (response) {
     if (!response.ok) {
-      const error = new Error('HTTP ' + response.status)
-      error.status = response.status
-      throw error
+      // keep the server's own explanation: it knows why the request failed
+      // (too long, no permission, note gone) and the panel can show it
+      return response.text().then(function (text) {
+        const error = new Error('HTTP ' + response.status)
+        error.status = response.status
+        error.serverMessage = serverMessageFrom(text)
+        throw error
+      }, function () {
+        const error = new Error('HTTP ' + response.status)
+        error.status = response.status
+        throw error
+      })
     }
     return response.json().catch(function () { return {} })
   })
+}
+
+function serverMessageFrom (text) {
+  if (typeof text !== 'string' || !text) return ''
+  try {
+    const parsed = JSON.parse(text)
+    if (parsed && typeof parsed.message === 'string') return parsed.message.trim()
+  } catch (error) {
+    // an HTML error page carries nothing we can show the user
+  }
+  return ''
+}
+
+// what makes it down to the status line: the server's reason may be English
+// and useful only when we have nothing better, so it is the last resort
+function readableServerMessage (message) {
+  if (!message) return ''
+  if (/not allowed to comment/i.test(message)) return '你没有这篇笔记的评论权限'
+  if (/sign in/i.test(message)) return '需要先登录才能评论'
+  if (/not found/i.test(message)) return '笔记不存在或已被删除'
+  if (/too long|longer than/i.test(message)) return '内容太长了'
+  return ''
 }
 
 // ---------------------------------------------------------------------------
@@ -726,7 +757,13 @@ export default function initComments (options) {
   }
 
   function submitComment () {
-    if (!canCommentNow() || destroyed) return
+    if (destroyed) return
+    // clicking a disabled-looking composer used to do nothing at all, which
+    // reads as a broken button; say why the comment can not be sent
+    if (!canCommentNow()) {
+      setStatus('你没有这篇笔记的评论权限')
+      return
+    }
     const content = String($input.val() || '').trim()
     if (!content) {
       setStatus('请输入评论内容')
@@ -744,12 +781,31 @@ export default function initComments (options) {
         applyMarks()
         renderList()
       })
-      .catch(function () {
-        setStatus('发送失败，请重试')
+      .catch(function (error) {
+        setStatus(messageForError(error, '发送失败，请重试'))
       })
       .then(function () {
         $send.prop('disabled', false)
       })
+  }
+
+  /*
+   * "发送失败，请重试" told the user nothing: a 401 for a guest, a 403 for a
+   * note they may not comment on and a real network error all looked the
+   * same, and retrying only helped in the last case. Say what happened.
+   */
+  function messageForError (error, fallback) {
+    const status = error && error.status
+    const fromServer = readableServerMessage(error && error.serverMessage)
+    if (fromServer) return fromServer
+    if (status === 401) return '需要先登录才能评论'
+    if (status === 403) return '你没有这篇笔记的评论权限'
+    if (status === 404) return '笔记不存在或已被删除'
+    if (status === 413) return '评论内容太长了'
+    if (status === 429) return '操作太频繁，请稍后再试'
+    if (status >= 500) return '服务器出错了，请稍后重试'
+    if (status) return fallback + '（' + status + '）'
+    return '网络异常，请检查连接后重试'
   }
 
   function refresh () {
@@ -907,7 +963,7 @@ export default function initComments (options) {
   function submitFloat () {
     if (destroyed) return
     if (!canCommentNow()) {
-      setFloatStatus('没有评论权限')
+      setFloatStatus('你没有这篇笔记的评论权限')
       return
     }
     const content = String(floatInput ? floatInput.val() : '').trim()
@@ -928,8 +984,8 @@ export default function initComments (options) {
         applyMarks()
         renderList()
       })
-      .catch(function () {
-        setFloatStatus('发送失败，请重试')
+      .catch(function (error) {
+        setFloatStatus(messageForError(error, '发送失败，请重试'))
         if (floatSend) floatSend.prop('disabled', false)
       })
   }

@@ -424,3 +424,59 @@ Docker Compose 真实验证过（本机 Docker 29.9.3）：
 - 在线人数按钮不再有滑动下划线：`initNavbarUnderline` 的作用范围从 `.cmd-navbar .navbar-nav` 收窄到 `.cmd-navbar .cmd-navbar-actions`。那个 `<ul>` 只有一个图标，加下划线看起来像「选中了某个 tab」。
 - 首页导航栏在「简介/历史」切换时不再左右晃动：两者高度不同，滚动条出现/消失会让内容区宽度在 1385px 和 1400px 之间跳变。`html { scrollbar-gutter: stable }` 始终预留滚动条宽度。
 - 状态栏「长度 N」不再隐形：`public/js/lib/editor/index.js` 原本硬编码 `color: white`，压在 `#fbfbfb` 状态栏上对比度 1.0:1。改成清空内联颜色，落回样式表的 `--cmd-text-muted`。
+
+### 评论发送失败的真正原因（2026-12-01 补）
+
+上一轮修了 `anchor.context` 的类型不一致，但那只覆盖了「登录用户 + 划词批注」这一条路径。真实使用里还有两条会失败：
+
+**1. 匿名用户在 `freely` 笔记上评论**
+
+`createComment` 无条件要求登录（`requireLogin`），而编辑器的权限判断（`canEditNote`）对 `freely` 返回 `true`，游客也能编辑。于是 UI 把发送按钮点亮了、游客输入并点击，服务端回 401，前端显示「发送失败，请重试」——重试永远不会成功。
+
+改成评论跟编辑权限走同一条规则：
+
+```js
+const userId = currentUserId(req)
+if (!canEditNote(note.permission, note.ownerId, userId)) {
+  return jsonError(res, 403, 'You are not allowed to comment on this note.')
+}
+```
+
+评论的 `userId` 列本来就允许为空，游客评论存成 `userId: null`，列表里显示为「匿名」。修改、标记解决、删除仍然要求登录。
+
+顺带修掉游客路径上的一个 500：`serializeOne(comment, note, req.user.id)` 在游客下 `req.user` 是 `undefined`，改用 `userId`。
+
+**2. 错误提示不说明原因**
+
+`requestJSON` 把所有非 2xx 都压成 `HTTP <status>`，`submitComment` 再统一显示「发送失败，请重试」。401、403、413、网络中断看起来一模一样。
+
+现在 `requestJSON` 会读出响应体的 `message` 字段挂在 error 上，`messageForError` 按状态码给出具体原因：
+
+| 情况 | 提示 |
+| --- | --- |
+| 401 | 需要先登录才能评论 |
+| 403 | 你没有这篇笔记的评论权限 |
+| 404 | 笔记不存在或已被删除 |
+| 413 | 评论内容太长了 |
+| 429 | 操作太频繁，请稍后再试 |
+| 5xx | 服务器出错了，请稍后重试 |
+| 无响应 | 网络异常，请检查连接后重试 |
+
+服务端返回的英文原因也会被识别（`not allowed to comment` / `sign in` / `not found` / `too long`），翻译后再显示。
+
+**3. 点击发送没有任何反应**
+
+`submitComment` 开头是 `if (!canCommentNow() || destroyed) return`——没有权限时静默返回，按钮看起来能点、点了没反应。现在会显示「你没有这篇笔记的评论权限」。
+
+### 验证
+
+三条路径实测（真实容器 + CDP）：
+
+```
+匿名 + freely 笔记      → POST 201，评论入库，列表显示「匿名」
+登录 + freely 笔记      → POST 201
+登录 + 别人的 locked    → POST 403，按钮 disabled，提示具体原因
+匿名 + locked 笔记      → 提示「你没有这篇笔记的评论权限」（不再静默）
+```
+
+新增 `test/comment-permission.js` 覆盖 8 种权限组合。总计 175 个测试通过。
