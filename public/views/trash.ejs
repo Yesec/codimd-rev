@@ -2,7 +2,17 @@
 <html lang="<%= getLocale() %>">
 
 <head>
-    <%- include('index/head') %>
+    <%# A standalone head: the landing page bundle expects the landing page's
+        DOM (masthead, hero, history list) and throws on a page without it. This
+        page only needs the shared stylesheets and fork-awesome icons. %>
+    <meta charset="utf-8">
+    <meta http-equiv="X-UA-Compatible" content="IE=edge">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+    <meta name="theme-color" content="#fafafa">
+    <title><%= __('Trash') %> - CodiMD-Rev</title>
+    <link rel="icon" type="image/png" href="<%- serverURL %>/favicon.png">
+    <link rel="stylesheet" href="<%- serverURL %>/css/font.css">
+    <link rel="stylesheet" href="<%- serverURL %>/build/fork-awesome/css/fork-awesome.min.css">
     <link rel="stylesheet" href="<%- serverURL %>/css/pages.css">
 </head>
 
@@ -17,7 +27,12 @@
             <h1 class="ui-static-title"><%= __('Trash') %></h1>
             <p class="ui-static-subtitle"><%= __('Deleted notes can be restored here.') %></p>
 
-            <% if (!notes.length) { %>
+            <% if (typeof needsSignin !== 'undefined' && needsSignin) { %>
+            <p class="ui-static-empty"><%= __('Sign in to see the notes you deleted.') %></p>
+            <p class="ui-static-actions">
+                <a class="ui-static-btn is-primary" href="<%- serverURL %>/"><i class="fa fa-sign-in" aria-hidden="true"></i><%= __('Go to the home page to sign in') %></a>
+            </p>
+            <% } else if (!notes.length) { %>
             <p class="ui-static-empty"><%= __('Trash is empty') %></p>
             <% } else { %>
             <table class="ui-static-table">
@@ -55,7 +70,7 @@
         <%- __('Powered by %s', '<a href="https://github.com/hackmdio/codimd" target="_blank" rel="noopener">CodiMD</a>, forked as <a href="https://github.com/Yesec/codimd-rev" target="_blank" rel="noopener">CodiMD-Rev</a>') %>
     </footer>
 
-    <%- include('index/foot') %>
+    <%# no client bundle: the two forms on this page are plain HTML posts %>
 </body>
 
 </html>

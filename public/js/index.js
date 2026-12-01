@@ -506,8 +506,19 @@ $(document).ready(function () {
   window.codimdComments = initComments({
     noteId: noteid,
     serverurl: serverurl,
+    // editing a `freely` note does not need a login, commenting always does
     canComment: function () {
-      return typeof window.havePermission === 'function' ? window.havePermission() : true
+      const mayEdit = typeof window.havePermission === 'function' ? window.havePermission() : true
+      const signedIn = typeof window.isSignedIn === 'function' ? window.isSignedIn() : false
+      return mayEdit && signedIn
+    },
+    // shown instead of leaving a disabled button unexplained
+    blockedHint: function () {
+      const signedIn = typeof window.isSignedIn === 'function' ? window.isSignedIn() : false
+      if (!signedIn) return '登录后才能评论'
+      const mayEdit = typeof window.havePermission === 'function' ? window.havePermission() : true
+      if (!mayEdit) return '你没有这篇笔记的评论权限'
+      return ''
     }
   })
   // open-document tabs; `socket` is assigned before DOM ready fires
@@ -2174,6 +2185,12 @@ function updatePermission (newPermission) {
   }
 }
 
+// the socket payload is the only place the browser learns whether this
+// visitor is signed in; comments require a session, so the panel needs it
+function isSignedIn () {
+  return personalInfo.login === true
+}
+
 function havePermission () {
   var bool = false
   switch (permission) {
@@ -2202,6 +2219,7 @@ function havePermission () {
 }
 // global module workaround
 window.havePermission = havePermission
+window.isSignedIn = isSignedIn
 
 // socket.io actions
 var io = require('socket.io-client')
@@ -2675,6 +2693,11 @@ socket.on('online users', function (data) {
   for (var i = 0; i < data.users.length; i++) {
     var user = data.users[i]
     if (user.id !== socket.id) { buildCursor(user) } else { personalInfo = user }
+  }
+  // the comment composer was rendered before this arrived and may have been
+  // disabled for a visitor who turns out to be signed in
+  if (window.codimdComments && typeof window.codimdComments.syncPermission === 'function') {
+    window.codimdComments.syncPermission()
   }
 })
 socket.on('user status', function (data) {

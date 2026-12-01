@@ -43,6 +43,8 @@
     "Trash": "回收站",
     "Deleted notes can be restored here.": "删除的笔记会保留在这里，可以恢复。",
     "Trash is empty": "回收站是空的",
+    "Sign in to see the notes you deleted.": "登录后才能看到你删除的笔记。",
+    "Go to the home page to sign in": "回首页登录",
     "Deleted at": "删除时间",
     "Restore": "恢复",
     "Delete permanently?": "彻底删除后无法恢复，确定吗？",

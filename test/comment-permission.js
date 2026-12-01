@@ -4,11 +4,13 @@
 const assert = require('assert')
 
 /*
- * Commenting follows the note's edit permission, not the login state.
+ * Commenting requires a signed in session on every note, and the note's own
+ * permission on top of that.
  *
- * The first version required a signed in session unconditionally, so a guest
- * on a `freely` note saw an enabled composer and got a 401 on every send —
- * shown to the user as "发送失败，请重试", which retrying could never fix.
+ * The rule used to be "whatever the editor allows", which let a guest comment
+ * on a `freely` note; that was reversed on request. The important half is that
+ * both sides now agree: the API rejects a guest with 401 and the panel keeps
+ * the composer disabled, so the user is told before typing instead of after.
  *
  * The permission function is duplicated from lib/realtime/realtime.js so the
  * contract stays covered without a database.
@@ -32,8 +34,13 @@ function canEditNote (notePermission, noteOwnerId, currentUserId) {
 const OWNER = 'user-owner'
 const OTHER = 'user-other'
 
-describe('comment permission', function () {
-  it('lets a guest comment on a freely note', function () {
+function mayComment (notePermission, noteOwnerId, currentUserId) {
+  if (!currentUserId) return false
+  return canEditNote(notePermission, noteOwnerId, currentUserId)
+}
+
+describe('note edit permission', function () {
+  it('lets a guest edit a freely note', function () {
     assert.strictEqual(canEditNote('freely', OWNER, null), true)
   })
 
@@ -63,5 +70,30 @@ describe('comment permission', function () {
 
   it('refuses an unknown permission', function () {
     assert.strictEqual(canEditNote('nonsense', OWNER, OTHER), false)
+  })
+})
+
+describe('comment permission', function () {
+  it('refuses a guest even on a freely editable note', function () {
+    assert.strictEqual(mayComment('freely', OWNER, null), false)
+  })
+
+  it('refuses a guest on every other permission', function () {
+    ['editable', 'limited', 'locked', 'private', 'protected'].forEach(function (permission) {
+      assert.strictEqual(mayComment(permission, OWNER, null), false, permission)
+    })
+  })
+
+  it('lets a signed in user comment where they may also edit', function () {
+    assert.strictEqual(mayComment('freely', OWNER, OTHER), true)
+    assert.strictEqual(mayComment('limited', OWNER, OTHER), true)
+  })
+
+  it('refuses a signed in non owner on a locked note', function () {
+    assert.strictEqual(mayComment('locked', OWNER, OTHER), false)
+  })
+
+  it('lets the owner comment on their own locked note', function () {
+    assert.strictEqual(mayComment('locked', OWNER, OWNER), true)
   })
 })

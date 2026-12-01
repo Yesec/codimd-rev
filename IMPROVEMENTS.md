@@ -480,3 +480,48 @@ if (!canEditNote(note.permission, note.ownerId, userId)) {
 ```
 
 新增 `test/comment-permission.js` 覆盖 8 种权限组合。总计 175 个测试通过。
+
+## 24. 评论必须登录 / 回收站登录跳转修复（2026-12-01）
+
+### 评论恢复为必须登录
+
+上一轮为了修「游客在 freely 笔记上评论永远失败」，把评论改成跟编辑权限走。按需求改回：**任何笔记的评论都要求登录**。
+
+- `createComment` 恢复 `requireLogin`，并且仍然检查 `canEditNote`（登录了但没编辑权限也不能评论）。
+- 编辑器的 `canComment` 回调改成 `havePermission() && isSignedIn()`，`isSignedIn()` 从 socket 的 `personalInfo.login` 读。
+- socket 的 `online users` 事件到达时调用 `syncPermission()` 重算一次——面板初始化时登录态还没送到，否则登录用户会看到一个灰着的按钮。
+- 无权限时输入框的 placeholder 直接显示原因（「登录后才能评论」/「你没有这篇笔记的评论权限」），不是灰着不解释。
+
+### 回收站不再跳到不存在的 /login
+
+`getTrash` 未登录时 `res.redirect(serverURL + '/login')`，但项目里没有 `/login` 路由（登录是首页弹窗）。这个地址落到了 `GET /:noteId`，匹配到库里一篇 alias 恰好是 `login` 的空文档，用户看到的是一个空白笔记。
+
+改成原地渲染提示页：地址保持 `/trash`，页面显示「登录后才能看到你删除的笔记。」+「回首页登录」按钮。
+
+### 回收站改为独立页面
+
+它之前 include 了 `index/head` + `index/foot`，会加载首页的 `cover-pack.js`。那个包需要首页的 DOM（masthead、hero、history 列表），在回收站上抛 `TypeError: Cannot read properties of undefined (reading 'call')`。
+
+改成自带一份最小的 head（meta + font.css + fork-awesome + pages.css）和不加载任何脚本——页面上两个表单是纯 HTML POST。
+
+### 修掉的 TDZ 崩溃
+
+给评论面板加「无权限时说明原因」时，`lastBlockedHint` 用 `let` 声明在了 `syncComposerState()` 调用之后。首次调用落在暂时性死区里，抛 `Cannot access 'lastBlockedHint' before initialization`，导致整个 `$(document).ready` 回调中断——笔记页的评论面板和标签栏**都没有初始化**（`window.codimdComments` 和 `window.codimdTabBar` 都是 null）。
+
+把声明移到模块状态区（`syncComposerState` 第一次调用之前）。这类错误 `standard` 查不出来，只有跑起来才暴露。
+
+### 对比度
+
+回收站的副标题 `#777`（4.48:1）、页脚 `#999`（2.7:1）、页脚链接 `#777`（4.3:1）都不到 AA，分别改成 `#6b7280`（4.83:1）、`#6b6b6b`（5.11:1）、`#5f6368`（5.8:1）。
+
+### 验证
+
+```
+匿名 + freely        → 401，输入框禁用，placeholder 说明原因
+登录 + freely        → 201，可发送
+登录 + 别人的 locked → 403，输入框禁用
+匿名访问 /trash      → 200，原地提示「登录后才能看到你删除的笔记。」
+登录访问 /trash      → 正常渲染表格
+```
+
+三个页面（首页、笔记页、回收站）控制台零报错，`impeccable detect` 全部返回 `[]`，`standard` 退出 0，**180 个测试通过**。

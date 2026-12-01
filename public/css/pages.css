@@ -94,15 +94,24 @@
 
 .ui-static-subtitle {
     margin: 0 0 22px;
-    color: #777;
+    /* #777 fell 0.02 short of AA on white; one step darker clears it */
+    color: #6b7280;
     font-size: 14px;
 }
 
 .ui-static-empty {
     margin: 0;
     padding: 28px 0;
-    color: #999;
+    /* #999 reached only 2.85:1 on white; the empty state is still copy
+       someone has to read, so it takes the reading grey */
+    color: #5f6368;
     font-size: 14px;
+    text-align: center;
+}
+
+/* action row under an empty state, e.g. "go sign in" on the trash page */
+.ui-static-actions {
+    margin: 0 0 24px;
     text-align: center;
 }
 
@@ -239,13 +248,13 @@
 .ui-static-footer {
     padding: 20px 40px;
     border-top: 1px solid rgba(0, 0, 0, 0.07);
-    color: #999;
+    color: #6b6b6b;
     font-size: 12px;
     text-align: center;
 }
 
 .ui-static-footer a {
-    color: #777;
+    color: #5f6368;
     text-decoration: none;
 }
 

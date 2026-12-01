@@ -260,6 +260,8 @@ export default function initComments (options) {
   const commentPanelEl = document.getElementById('ui-comment-panel')
   const viewAreaEl = document.querySelector('.ui-view-area')
 
+  const PLACEHOLDER_DEFAULT = '写下你的评论，Ctrl+Enter 发送'
+
   const inert = { refresh: noop, addComment: noop, destroy: noop }
   if (!noteId || !docRoot || !panelEl || !listEl || !commentPanelEl) return inert
 
@@ -279,6 +281,25 @@ export default function initComments (options) {
   const $status = $panel.find('.ui-comment-status')
   const $quotePreview = $panel.find('.ui-comment-quote-preview')
   const $quotePreviewText = $panel.find('.ui-comment-quote-preview-text')
+
+  // 提示文案随状态变化，用来判断状态栏里那句是不是它自己写进去的。
+  // 必须声明在 syncComposerState 第一次被调用之前：let 有暂时性死区，
+  // 放到下面会在初始化时就抛 "Cannot access before initialization"。
+  let lastBlockedHint = ''
+
+  // 为什么发不了：config.blockedHint 返回一句话，没有就退回通用文案。
+  // 页面刚渲染时 socket 还没送到登录态，这条提示比一个灰着的按钮有用。
+  function blockedHint () {
+    if (typeof config.blockedHint === 'function') {
+      try {
+        const hint = config.blockedHint()
+        if (typeof hint === 'string' && hint) return hint
+      } catch (error) {
+        // 取不到就退回通用文案
+      }
+    }
+    return '你没有这篇笔记的评论权限'
+  }
 
   // canComment 允许传布尔值或函数。传函数时每次使用都会重新求值，
   // 因为 index.js 里的权限状态要等 socket 的 permission 事件到达才确定。
@@ -302,6 +323,14 @@ export default function initComments (options) {
     $send.prop('disabled', !allowed)
     $input.prop('readonly', !allowed)
     $composer.toggleClass('is-disabled', !allowed)
+    if (allowed) {
+      $input.attr('placeholder', PLACEHOLDER_DEFAULT).removeAttr('title')
+      if ($status.text() === lastBlockedHint) setStatus('')
+    } else {
+      const hint = blockedHint()
+      lastBlockedHint = hint
+      $input.attr('placeholder', hint).attr('title', hint)
+    }
   }
 
   let comments = []
@@ -761,7 +790,7 @@ export default function initComments (options) {
     // clicking a disabled-looking composer used to do nothing at all, which
     // reads as a broken button; say why the comment can not be sent
     if (!canCommentNow()) {
-      setStatus('你没有这篇笔记的评论权限')
+      setStatus(blockedHint())
       return
     }
     const content = String($input.val() || '').trim()
@@ -963,7 +992,7 @@ export default function initComments (options) {
   function submitFloat () {
     if (destroyed) return
     if (!canCommentNow()) {
-      setFloatStatus('你没有这篇笔记的评论权限')
+      setFloatStatus(blockedHint())
       return
     }
     const content = String(floatInput ? floatInput.val() : '').trim()
@@ -1493,6 +1522,8 @@ export default function initComments (options) {
 
   return {
     refresh: function () { return refresh() },
+    // 只重算权限，不发请求：socket 刚送到登录态时用
+    syncPermission: function () { if (!destroyed) syncComposerState() },
     addComment: addComment,
     destroy: function () {
       if (destroyed) return
