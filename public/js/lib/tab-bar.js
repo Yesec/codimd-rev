@@ -6,8 +6,9 @@
  * 标签是会话内的：存在 localStorage 的 codimdOpenNotes 里，刷新还在，换浏览器
  * 或换设备就没了。这里不做任何服务端持久化，也不碰笔记内容。
  *
- * 排序按 openedAt 升序，最近打开的排在最后；超过 MAX_ENTRIES 个时从头丢掉最早
- * 打开的。进笔记页时登记当前笔记：没有就新增，有就更新 title 和 openedAt。
+ * 顺序按 openedAt 升序，而 openedAt 只在笔记第一次进入列表时写一次：之后无论
+ * 怎么点击标签都不再改它，标签位置保持稳定。超过 MAX_ENTRIES 个时从头丢掉最早
+ * 打开的。进笔记页时登记当前笔记：没有就新增并盖上时间戳，已有就只同步标题。
  *
  * 标题优先取 socket 的 refresh / check 事件里的 data.title，拿不到时退回
  * <title> 的第一段；两个来源都写进 currentTitle，后到的覆盖先到的。
@@ -255,7 +256,14 @@ export function initTabBar (options) {
   }
 
   // 保证当前笔记在列表里：没有就补一条，已有就按需更新标题 / 打开时间
-  function ensureCurrent (next, title, touch) {
+  /*
+   * openedAt decides insertion order, and it is only written when a note first
+   * enters the list. Re-stamping it on every visit made the strip reshuffle
+   * itself under the pointer: clicking the third tab moved it to the end, so
+   * the next click needed a fresh search for wherever it had gone. Once a tab
+   * exists it keeps its slot for as long as it is open.
+   */
+  function ensureCurrent (next, title) {
     const text = normalizeSpace(title)
     if (text) currentTitle = text
 
@@ -269,16 +277,15 @@ export function initTabBar (options) {
       return next
     }
 
-    if (touch) next[index].openedAt = Date.now()
     if (currentTitle && next[index].title !== currentTitle) {
       next[index].title = currentTitle
     }
     return next
   }
 
-  // 进页面时登记当前笔记：没有就新增，有就更新标题并把打开时间推到现在
+  // 进页面时登记当前笔记：没有就新增，已经有了就只同步标题，不动位置
   function touchCurrent (title) {
-    return commit(ensureCurrent(dedupe(readEntries()), title, true))
+    return commit(ensureCurrent(dedupe(readEntries()), title))
   }
 
   // 标题后来变了（socket 推来新标题，或正文改出了新的一级标题）：只改标题，
@@ -292,7 +299,7 @@ export function initTabBar (options) {
     const index = indexOfId(next, noteId)
     if (index === -1) {
       // 另一个页面把它删掉了，但本页面还开着这条笔记：补回去
-      commit(ensureCurrent(next, text, false))
+      commit(ensureCurrent(next, text))
       return
     }
     if (next[index].title === text) return
@@ -375,7 +382,7 @@ export function initTabBar (options) {
 
     const next = dedupe(readEntries())
     if (indexOfId(next, noteId) === -1) {
-      commit(ensureCurrent(next, currentTitle, false))
+      commit(ensureCurrent(next, currentTitle))
       return
     }
     entries = trimEntries(sortEntries(next))

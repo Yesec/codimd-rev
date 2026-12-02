@@ -138,6 +138,9 @@
     overflow-y: auto;
     overscroll-behavior: contain;
     scrollbar-width: thin;
+    /* the panel is resizable, so "is it narrow" has to be asked of the list
+       itself; a viewport media query does not track it */
+    container-type: inline-size;
 }
 
 .ui-comment-empty {
@@ -214,6 +217,7 @@
 
 .ui-comment-meta {
     display: flex;
+    flex: 1 1 auto;
     flex-wrap: wrap;
     align-items: baseline;
     gap: 6px;
@@ -222,7 +226,13 @@
     line-height: 1.5;
 }
 
+/*
+ * A flex item defaults to `min-width: auto`, so it refuses to shrink below its
+ * content. Without this the long name simply overflowed the head and ran under
+ * the absolutely positioned action buttons whenever the panel was narrow.
+ */
 .ui-comment-name {
+    min-width: 0;
     overflow: hidden;
     color: var(--ui-toc-text-strong, #1f2328);
     font-weight: 600;
@@ -256,6 +266,9 @@ body.night .ui-comment-locate-badge {
     right: 8px;
     display: flex;
     gap: 2px;
+    /* keeps the buttons on one line; the head reserves room for them via
+       padding-right so the name ellipsises instead of running underneath */
+    white-space: nowrap;
     opacity: 0;
     transition: opacity 0.14s ease;
 }
@@ -796,5 +809,26 @@ body.night .ui-comment-item.is-highlight {
 @media (prefers-reduced-motion: reduce) {
     .ui-comment-item.is-highlight {
         transition: none;
+    }
+}
+
+/* --------------------------------------------------------------------------
+   窄面板：操作按钮换行，不再压住作者名
+   -------------------------------------------------------------------------- */
+
+/*
+ * 名字和「已解决 / 编辑 / 删除」在一条线上需要大约 300px：22px 头像 + 8px
+ * 间距 + 名字 + 右侧预留的 74px。低于这个宽度时把按钮放下来单独一行，
+ * 否则它们会盖在名字上（绝对定位不参与布局，不会把名字挤走）。
+ */
+@container (max-width: 300px) {
+    .ui-comment-item-head {
+        padding-right: 0;
+    }
+
+    .ui-comment-actions {
+        position: static;
+        margin: 4px 0 0 30px;
+        opacity: 1;
     }
 }

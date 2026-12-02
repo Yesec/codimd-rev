@@ -525,3 +525,60 @@ if (!canEditNote(note.permission, note.ownerId, userId)) {
 ```
 
 三个页面（首页、笔记页、回收站）控制台零报错，`impeccable detect` 全部返回 `[]`，`standard` 退出 0，**180 个测试通过**。
+
+## 25. 历史删除、评论头重叠、标签栏顺序（2026-12-02）
+
+### 历史页删除按钮点了没反应
+
+`historyCloseClick` 里 `e.stopPropagation()` 把点击拦在了 `document` 之前，而 Bootstrap 的弹窗是靠 `$(document).on('click.bs.modal.data-api', '[data-toggle="modal"]')` 这个委托监听器打开的。事件根本没到那里，所以确认框从来不出现——按钮看起来是死的。
+
+改成在处理器里自己调 `$('.delete-history-modal').modal('show')`，`stopPropagation` 保留（防止点到卡片链接跳转）。
+
+实测：点 × → 弹窗打开 → 点「是的，就这样做！」→ 目标条目从列表和服务器上都消失，`DELETE /history/<id>` 返回 200。
+
+注意：列表总行数不变（18 → 18）是**分页正常补位**，不是没删掉。按 id 核对才是准的。
+
+### 目录悬浮框太窄时名字和按钮重叠
+
+`.ui-comment-actions`（已解决 / 编辑 / 删除）是 `position: absolute`，钉在卡片右上角；`.ui-comment-meta` 是 flex 行。窄面板下名字不换行也不收缩，直接压到按钮上。
+
+两个原因：
+
+1. `.ui-comment-name` 是 flex 子项，默认 `min-width: auto`，不会收缩到内容宽度以下。加 `min-width: 0` 才能让 `text-overflow: ellipsis` 生效。
+2. `.ui-comment-meta` 没写 `flex: 1 1 auto`，宽度不受约束。
+
+即使这样，面板窄到一定程度（约 300px 以下）名字和三个按钮仍然放不下一行。这时候靠**容器查询**把按钮放下来单独一行：
+
+```css
+.ui-comment-list { container-type: inline-size; }
+
+@container (max-width: 300px) {
+    .ui-comment-item-head { padding-right: 0; }
+    .ui-comment-actions { position: static; margin: 4px 0 0 30px; opacity: 1; }
+}
+```
+
+用容器查询而不是 `@media`：面板宽度是用户拖出来的，和视口宽度没有关系，媒体查询会误判。
+
+实测面板拖到 200px：`overlap: false`，按钮 `position: static`，换到第二行。
+
+### 标签栏点击后重排
+
+`ensureCurrent` 每次进笔记页都把 `openedAt` 刷新成 `Date.now()`，而排序又按 `openedAt` 升序。于是点第 3 个标签 → 它被推到末尾 → 下次还得重新找位置。
+
+改成 `openedAt` 只在笔记**第一次**进列表时写一次，之后不再动。已在列表里的笔记进页面时只同步标题。
+
+实测：依次打开 甲乙丙 → `["甲","乙","丙"]`，点第一个标签跳转后再看 → 仍是 `["甲","乙","丙"]`。
+
+代价：标签栏不再体现「最近打开」。既然 `localStorage` 只在会话内有效，位置稳定比排序更有用。
+
+### 验证
+
+```
+历史删除    → 弹窗打开，目标条目从列表和服务器消失
+窄面板评论  → overlap: false，按钮换行
+标签顺序    → 点击前后完全一致
+standard    → 退出 0
+mocha       → 180 passing
+impeccable  → 三个页面全部 []
+```

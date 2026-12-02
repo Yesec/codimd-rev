@@ -242,6 +242,10 @@ historyList.on('updated', e => {
 
 function historyCloseClick (e) {
   e.preventDefault()
+  // Stopping propagation used to kill the click before Bootstrap's delegated
+  // `[data-toggle="modal"]` handler on document ever saw it, so the confirm
+  // dialog never opened and the button looked dead. Open it here instead and
+  // keep the stopPropagation so the surrounding card link does not navigate.
   e.stopPropagation()
   const id = $(this).closest('a').siblings('span').html()
   const value = historyList.get('id', id)[0]._values
@@ -249,6 +253,7 @@ function historyCloseClick (e) {
   $('.ui-delete-history-modal-item').html(`<i class="fa fa-file-text"></i> ${value.text}<br><i class="fa fa-clock-o"></i> ${value.time}`)
   clearHistory = false
   deleteId = id
+  $('.delete-history-modal').modal('show')
 }
 
 function historyPinClick (e) {
