@@ -36,9 +36,17 @@ services:
       CMD_SESSION_SECRET: ${CMD_SESSION_SECRET:-please-change-this-session-secret}
       CMD_DB_URL: postgres://codimd:${POSTGRES_PASSWORD:-codimd}@database:5432/codimd
       CMD_AUTO_MIGRATE: "true"
+      # Guests have no access at all: viewing, creating and editing all need a
+      # session. A note created without one has no owner, so it could never
+      # appear in anyone's history or trash, and deleting it would lose it.
+      # `allowAnonymous: false` also drops the freely/editable/locked permission
+      # modes and forces the default to `limited`.
       CMD_ALLOW_ANONYMOUS: ${CMD_ALLOW_ANONYMOUS:-false}
-      CMD_ALLOW_ANONYMOUS_EDITS: ${CMD_ALLOW_ANONYMOUS_EDITS:-true}
-      CMD_ALLOW_FREEURL: ${CMD_ALLOW_FREEURL:-true}
+      CMD_ALLOW_ANONYMOUS_EDITS: ${CMD_ALLOW_ANONYMOUS_EDITS:-false}
+      # With free URLs on, visiting /anything the instance does not know would
+      # create a note. Guests may not create, so this only produces a refusal;
+      # off is the honest default and keeps typo'd links from looking like notes.
+      CMD_ALLOW_FREEURL: ${CMD_ALLOW_FREEURL:-false}
       # new notes owned by a signed-in user are visible/editable to signed-in
       # users only; anonymous visitors get 403
       CMD_DEFAULT_PERMISSION: ${CMD_DEFAULT_PERMISSION:-limited}

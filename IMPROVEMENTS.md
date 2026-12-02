@@ -582,3 +582,80 @@ standard    → 退出 0
 mocha       → 180 passing
 impeccable  → 三个页面全部 []
 ```
+
+## 26. 权限收紧：游客零权限，删除只属于本人（2026-12-02）
+
+### 问题：删除后的文档在回收站里找不到
+
+排查下来有两个独立原因，都不是删除本身失败。
+
+**一、软删除是生效的。** 数据库里 `deletedAt` 确实被写上了，`Note.destroy` 在 `paranoid: true` 下走的是软删除。
+
+**二、回收站按 `ownerId` 过滤，而无主文档谁都看不到。** 库里当时有 130 篇 `ownerId` 为空的笔记（游客创建的）和 40 篇 `ownerId` 指向已删除账号的孤儿笔记。这些笔记：
+
+- 不在任何人的历史里
+- 删除后不会出现在任何人的回收站里
+- 谁也恢复不了
+
+也就是说，用游客身份创建的文档一旦删除就等于永久丢失。
+
+### 处理：游客零权限
+
+按需求，游客现在**没有任何权限**：不能查看、不能创建、不能编辑。
+
+```
+CMD_ALLOW_ANONYMOUS=false
+CMD_ALLOW_ANONYMOUS_EDITS=false
+CMD_ALLOW_FREEURL=false
+```
+
+`allowAnonymous: false` 会连带把 `freely` / `editable` / `locked` 三种权限模式删掉，默认权限强制为 `limited`。
+
+`ALLOW_FREEURL` 也关掉了：开着的话，访问一个不存在的地址会自动创建文档，在游客不能创建的规则下只会产生一个拒绝页，不如直接 404。
+
+### 代码层加了一道保险
+
+配置能挡住大部分情况，但在 `lib/response.js` 的 `newNote` 和 `lib/note/index.js` 的 free-URL 自动建笔记路径上各加了一道显式检查，未登录直接 `errorForbidden`。这样即使有人改了配置，也不会再产生无主文档。
+
+### 数据清理
+
+| 类别 | 数量 | 处理 |
+| --- | --- | --- |
+| `ownerId` 为空 | 92 | 删除（含 16 条评论、105 条修订） |
+| `ownerId` 指向不存在的用户 | 40 | 删除（含 3 条评论、73 条修订） |
+| `freely` / `editable` 权限的遗留笔记 | 4 | 改为 `limited` |
+
+删除前备份到 `tmp/backup/ownerless-notes.csv` 和 `tmp/backup/orphan-notes.csv`。
+
+### 删除权限本来就正确
+
+`deleteNote` 的 `where` 条件是 `{ id, ownerId: req.user.id }`，别人删会返回 404：
+
+```
+collab-b 删 collab-a 的文档 → 404
+匿名删                     → 404
+```
+
+这块没改。
+
+### 验证
+
+```
+匿名  /                    → 200（首页可看）
+匿名  /new                 → 302 到 ?next=/new（要求登录）
+匿名  /zzz-not-exist       → 404（不再自动建文档）
+匿名  /<真实文档>          → 302 到 ?next=（要求登录）
+
+登录  /                    → 200
+登录  /trash               → 200，列出 4 条已删文档
+登录  /new                 → 302 到新文档地址（正常）
+登录  /<文档>              → 200
+```
+
+`standard` 退出 0，**180 个测试通过**。
+
+### 部署踩的坑
+
+`docker compose up -d` 重建容器会**覆盖**之前 `docker cp` 进去的文件，必须反过来：先 `up -d`，再 `docker cp`，最后 `restart`。
+
+另外 `lib/comment/` 和 `lib/trash/` 是新增目录，容器里不存在，`docker cp` 单文件会失败，得先 `mkdir -p`。这个问题导致评论接口一度跑的是旧代码。
